@@ -41,6 +41,11 @@ THUMBS = {
     13: ("13_今日中に", "同じ「今日中に」", "{重さ}が違う", "役職別｜人生の断面図"),
     14: ("14_同じボーナス", "同じボーナス", "{財布}が違う", "年収別｜人生の断面図"),
     15: ("15_反対です", "「反対です」は", "{辞める前}の声", "役職別｜人生の断面図"),
+    16: ("16_仕事が集まる", "仕事ができる人に", "なぜ{仕事が集まる}？", "役職別｜人生の断面図"),
+    17: ("17_年収は何階", "あなたの年収は", "{何階}？", "年収別｜人生の断面図"),
+    18: ("18_同じ贅沢", "同じ「贅沢」", "{年収}で意味が違う", "年収別｜人生の断面図"),
+    19: ("19_残業1時間", "同じ残業1時間", "{値段}が違う", "年収別｜人生の断面図"),
+    20: ("20_人事異動", "同じ人事異動", "{4つ}の見え方", "役職別｜人生の断面図"),
 }
 
 
@@ -77,22 +82,16 @@ def fit(s, max_w, start):
     return size
 
 
-def make(n):
+def overlay(n):
+    """問いの文字・帯と、文字の後ろの暗い紺（上の方）を、透明な RGBA の1枚にする。
+    サムネと、ショートの最初の1〜2秒（make_opening.py）の両方で同じものを使う"""
     folder, l1, l2, band = THUMBS[n]
-    src = HERE / folder / "サムネ素材_mj.png"
-    im = Image.open(src).convert("RGB")
-    scale = max(W / im.width, H / im.height)
-    im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
-    im = im.crop(((im.width - W) // 2, (im.height - H) // 2, (im.width - W) // 2 + W, (im.height - H) // 2 + H))
-    im = im.filter(ImageFilter.UnsharpMask(2, 50, 3))
-    # 文字の後ろ（上の方）と帯の後ろ（下の方）だけ暗くする
-    shade = Image.new("L", (W, H), 0)
-    sd = ImageDraw.Draw(shade)
-    for y in range(H):
-        top = max(0.0, 1 - max(0, y - 640) / 240) if y < 880 else 0.0
-        sd.line([(0, y), (W, y)], fill=int(210 * top))
-    im = Image.composite(Image.new("RGB", (W, H), NAVY), im, shade)
-    d = ImageDraw.Draw(im)
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    od = ImageDraw.Draw(ov)
+    for y in range(880):
+        top = max(0.0, 1 - max(0, y - 640) / 240)
+        od.line([(0, y), (W, y)], fill=NAVY + (int(210 * top),))
+    d = ImageDraw.Draw(ov)
     s1 = fit(l1, W - 90, 150)
     s2 = fit(l2, W - 70, 170)
     y_1 = SAFE + 80
@@ -105,6 +104,18 @@ def make(n):
     by = y_2 + s2 // 2 + 50
     d.rounded_rectangle([(W - bw) / 2, by, (W + bw) / 2, by + 84], radius=14, fill=NAVY, outline=AMBER, width=4)
     d.text((W / 2, by + 42), band, font=font(bs), fill=WHITE, anchor="mm", stroke_width=1, stroke_fill=WHITE)
+    return ov
+
+
+def make(n):
+    folder = THUMBS[n][0]
+    src = HERE / folder / "サムネ素材_mj.png"
+    im = Image.open(src).convert("RGB")
+    scale = max(W / im.width, H / im.height)
+    im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
+    im = im.crop(((im.width - W) // 2, (im.height - H) // 2, (im.width - W) // 2 + W, (im.height - H) // 2 + H))
+    im = im.filter(ImageFilter.UnsharpMask(2, 50, 3)).convert("RGBA")
+    im = Image.alpha_composite(im, overlay(n)).convert("RGB")
     out = HERE / folder / "サムネイル.jpg"
     im.save(out, quality=92)
     print("ok:", out)
