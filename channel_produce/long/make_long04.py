@@ -29,7 +29,8 @@ def b(d, **kw):
 
 
 def src(d):
-    text(d, (960, 1040), SRC, 30, fill=LINE_DIM)
+    """出典は右上に小さく（下の160pxは字幕の場所）"""
+    text(d, (1880, 40), SRC, 28, fill=LINE_DIM, anchor="rm")
 
 
 def tower(show=4, highlight=(), avg=False, note=None):
@@ -62,15 +63,15 @@ def hist(highlight=(), avg=True, title="年収の分布（会社員5,163万人�
     def make():
         im, d = canvas()
         text(d, (960, 110), title, 48, fill=WHITE)
-        x0, base, bw = 170, 860, 112
+        x0, base, bw = 170, 800, 112
         for k, (lab, v) in enumerate(HIST):
             x = x0 + k * bw
-            h = v * 40
+            h = v * 36
             d.rectangle([x, base - h, x + bw - 18, base], fill=AMBER if k in highlight else LINE)
             text(d, (x + (bw - 18) / 2, base + 30), lab, 26, fill=WHITE)
             text(d, (x + (bw - 18) / 2, base - h - 26), f"{v}", 26, fill=WHITE)
         d.line([(150, base), (1780, base)], fill=WHITE, width=4)
-        text(d, (960, base + 80), "年収（万円）", 32, fill=LINE_DIM)
+        text(d, (960, base + 70), "年収（万円）", 32, fill=LINE_DIM)
         if avg:
             x = x0 + 4 * bw + (487 - 400) / 100 * bw
             for y in range(240, base, 36):
@@ -114,7 +115,7 @@ def stats_bars(title, items, unit=1.0, note=None):
             d.rectangle([660, y - 50, 660 + v * unit, y + 50], fill=col)
             text(d, (680 + v * unit, y), f"{v}万円", 52, fill=col, anchor="lm")
         if note:
-            text(d, (960, 900), note, 42, fill=AMBER)
+            text(d, (960, 840), note, 42, fill=AMBER)
         src(d)
         return im
     return make
@@ -131,7 +132,7 @@ def bonus():
         d.rectangle([640 + kyu * 1.25, y - 60, 640 + (kyu + sho) * 1.25, y + 60], fill=AMBER)
         text(d, (640 + kyu * 0.625, y), f"給料・手当 {kyu}万", 36, fill=(10, 20, 46))
         text(d, (660 + (kyu + sho) * 1.25, y), f"ボーナス {sho}万", 44, fill=AMBER, anchor="lm")
-    text(d, (960, 900), "ボーナスの差は4倍以上", 56, fill=AMBER)
+    text(d, (960, 820), "ボーナスの差は4倍以上", 56, fill=AMBER)
     src(d)
     return im
 
