@@ -88,14 +88,17 @@ def video_segment(src, frames, dst):
 def subtitle_chunks(text):
     """字幕のかたまり：文（。？！）ごと。長い文は、真ん中に近い「、」で2つに分ける"""
     import re
+    def split(sent):
+        # 30字を超えるかたまりは、半分になっても超えなくなるまで分ける（画面からはみ出さないように。2026-12-12）
+        if len(sent) <= 30:
+            return [sent]
+        commas = [m.end() for m in re.finditer("、", sent) if 0 < m.end() < len(sent)]
+        cut = min(commas, key=lambda c: abs(c - len(sent) / 2)) if commas else len(sent) // 2
+        return split(sent[:cut]) + split(sent[cut:])
+
     chunks = []
     for sent in [x for x in re.split(r"(?<=[。？！])", text) if x.strip()]:
-        if len(sent) > 30 and "、" in sent:
-            commas = [m.end() for m in re.finditer("、", sent)]
-            cut = min(commas, key=lambda c: abs(c - len(sent) / 2))
-            chunks += [sent[:cut], sent[cut:]]
-        else:
-            chunks.append(sent)
+        chunks += split(sent)
     return [c.strip() for c in chunks if c.strip()]
 
 
