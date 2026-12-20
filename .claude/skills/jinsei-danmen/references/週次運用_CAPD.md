@@ -33,6 +33,7 @@
 - 予約：vidIQ（video_upload → social_post_draft_create → publish、時刻18:15 JST、カテゴリ教育、言語日本語）。無料版は1日3本まで（毎日17:00 JST リセット）なので、日曜夜に早い日付から3本・月曜17時過ぎに3本・火曜17時過ぎに残り。早い日付から順に送る
 - サムネの差し込み：vidIQ クレジットを使わず、つないだPCのブラウザで YouTube Studio から入れる
 - vidIQ への動画の上げ方（2026-12-20 確認）：`vidiq_video_upload` に localFile（絶対パス・バイト数）→返ってくる署名付き URL に resumable で PUT（storage.googleapis.com はクラウドから届く）→ uploadId で ready を確かめる。サムネは `vidiq_upload_image`（画像なしで呼ぶ→uploadUrl に PUT→transferId で確定）で imageId を作り、下書きの thumbnailImageId に入れる（どれも0クレジット）。下書き→ウルの承認→publish
+- **下書きの thumbnailImageId はショートに反映されない**（2026-12-20、No.29〜31 でサムネなしになった）。publish 後に Studio で入れる：Claude in Chrome の Browser 2（Google アカウントの既定はゼロからAI副業なので、アカウントメニューで「人生の断面図」に切り替える）で `studio.youtube.com/video/<ID>/edit` を新しいタブで開き、スクショ→JS `fetch(rawURL)`→`new DataTransfer()` に File を入れて `document.querySelector('#file-loader').files=…`・change を発火→「保存」→「変更を保存しました」を確認。同じタブで別の動画へ移ると拡張が操作できなくなることがあるので、1本ごとに新しいタブを使う
 - 成果物：共有フォルダ `週次/<日曜の日付>/`（台本・サムネ・完成動画・タイトル説明欄・予約一覧）、git には台本・サムネ・軽量版
 
 ## 毎週の記録（この表に足す）

@@ -127,7 +127,7 @@ description: ヒロキの新しいYouTubeチャンネル「人生の断面図」
 - 紹介の場面（旧S02・「トン」×4）をなくす。1コマ目（0〜3秒、形式3のカード）で「同じ〇〇。△△で、〜が違う。」と言い切り、**4秒目には1階の心の声**へ
 - タイトルも「同じ〇〇、△△で〜が違う #shorts」にそろえる。シリーズ名「断面図 No.〇」と再生リスト「同じ〇〇、4つの階」で再訪を促す
 - **サムネは1コマ目のカードにしない。以前の MJ 形式（ビル断面の絵＋2行の文字＋帯、`make_thumbs_mj.py`）にそろえる**（2026-12-12 ウルの希望。チャンネルページでシリーズに見えるように。新しい絵がなければ過去回の `サムネ素材_mj.png` を使い回せばクレジット0。長尺サムネで使っている絵は避ける）
-- 予約投稿は vidIQ（`vidiq_video_upload` localFile →下書き→承認後 publish）でできるが、無料版は1日3本まで。サムネは**予約前の下書きに入れる**（push 済み画像の GitHub raw URL を `vidiq_upload_image` → 下書きの thumbnailImageId。クレジット0）。**予約後に差し替えるときは vidIQ クレジットを使わない**（2026-12-12 ウルの希望。`vidiq_update_video_thumbnail` は1本5クレジット）→ つないだPCの内蔵ブラウザで YouTube Studio を開いて差し替える（画像はPCの Downloads に置く）
+- 予約投稿は vidIQ（`vidiq_video_upload` localFile →下書き→承認後 publish）でできるが、無料版は1日3本まで。サムネは下書きの thumbnailImageId に入れても**ショートには反映されない**（2026-12-20 No.29〜31 で確認）→ 予約後に PC の Claude in Chrome（Browser 2、人生の断面図チャンネルに切替）で Studio の動画詳細を開き、JS で raw URL の画像を fetch→DataTransfer→`#file-loader` に入れて change→「保存」で入れる（クレジット0。詳細は references/週次運用_CAPD.md）。**予約後に差し替えるときは vidIQ クレジットを使わない**（2026-12-12 ウルの希望。`vidiq_update_video_thumbnail` は1本5クレジット）→ つないだPCの内蔵ブラウザで YouTube Studio を開いて差し替える（画像はPCの Downloads に置く）
 - **No.29〜（2026-12-20〜）**：サムネに「断面図 No.〇」の札（`make_thumbs_mj.py` の NUMBERED）。タイトルは「同じ〇〇、あなたなら△△？ #shorts」、最後の一言と概要欄1行目は「1から4、あなたは何階？数字1つで、コメントを」。例：`make_shorts_29to33.py`
 - **結果（2026-12-20）**：ショート25（昇進の決断）は視聴継続38.8%で4〜6秒目の落ち込みが消え、ループ約180%。26（会議の値段の計算）は28.1%。→ 形式4は続け、テーマは「あなたなら受ける？行く？」の**自分ごとの決断**に絞る。長尺は3本続けて4日で1〜3回のため当面休み（`research/1220_CAPD.md`）
 - 例：`channel_produce/shorts/make_shorts_24to28.py`、企画と投稿文 `channel_produce/research/1211_新作7本_タイトル_説明欄.md`
