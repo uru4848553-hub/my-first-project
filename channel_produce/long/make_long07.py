@@ -345,7 +345,7 @@ SCENES = {
     "S07b": research("日本の男性の4年間", "2025年発表", r_kashima),
     "S07c": research("昇進のあとの変化（オーストラリア）", "2013年", r_johnston),
     "S07d": card("", ["昇進は、毒ではない。", "けれど、薬でもない。"], amber=(1,), size=96,
-                 sub="アオイの場合、家に帰っても仕事が終わらない日々"),
+                 sub="アオイの夜も、まだ続いていた"),
     "S08a": card("", ["では、断ったハルトは、", "楽だったのか？"], amber=(1,), size=90),
     "S08d": s08d,
     "S08e": research("イギリスの公務員（ホワイトホールII）", "1997年", r_whitehall),
@@ -426,7 +426,7 @@ CLIPS = {
     "S10c": ("D_若手.mp4", 2.5, "560:315:600:370", None, None),
     "S11a": ("F_居酒屋.mp4", 1.0, "1000:563:140:100", None, None),
     "S10e": ("D_若手.mp4", 1.0, "560:315:600:360", ov_tag("ハルトの強み：頼られる場所を作る力", LINE), None),
-    "S11c": ("F_居酒屋.mp4", 5.0, "760:428:300:200", ov_quote, None),
+    "S11c": ("F_居酒屋.mp4", 5.0, "760:428:300:200", ov_quote, -15.9),  # セリフは声に合わせて出す（負の数＝その秒から）
     "S12a": ("E_全階.mp4", 0.0, None, ov_comment, None),
 }
 MAX_SLOW = 2.0
@@ -448,7 +448,7 @@ def make_clip(key, src, ss, crop, need, dst, overlay=None, until=None):
     if overlay is not None:
         raw = dst.with_name(dst.stem + "_raw.mp4")
         make_clip(key, src, ss, crop, need, raw)
-        ff("-i", str(raw), "-i", str(overlay_png(key, overlay)), "-filter_complex", "[0][1]overlay=0:0" + (f":enable='lt(t,{until})'" if until else "") + ",format=yuv420p",
+        ff("-i", str(raw), "-i", str(overlay_png(key, overlay)), "-filter_complex", "[0][1]overlay=0:0" + (f":enable='lt(t,{until})'" if until and until > 0 else f":enable='gte(t,{-until})'" if until else "") + ",format=yuv420p",
            "-c:v", "libx264", "-crf", "16", str(dst))
         raw.unlink()
         return
