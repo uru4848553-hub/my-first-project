@@ -220,7 +220,8 @@ def r_apac(d):
 
 
 def r_apac_num(d):
-    text(d, (960, 300), "管理職になりたい日本人", 56, fill=WHITE)
+    text(d, (960, 260), "管理職になりたい日本人", 56, fill=WHITE)
+    text(d, (960, 340), "（管理職ではない働く人に聞いた）", 40, fill=LINE)
     text(d, (960, 520), "21.4%", 200, fill=AMBER)
     text(d, (960, 740), "14の国と地域で、一番少ない", 50, fill=LINE)
 
@@ -241,7 +242,7 @@ def r_kashima(d):
     text(d, (960, 230), "日本の男性 1,454人を 4年分", 56, fill=WHITE)
     text(d, (960, 310), "そのうち 管理職になったのは 133人", 46, fill=LINE)
     d.line([(300, 640), (1620, 640)], fill=WHITE, width=5)
-    for x, lab, s, col in [(420, "なる前", "", LINE_DIM), (860, "なった直後", "はっきりした差なし", LINE),
+    for x, lab, s, col in [(420, "なる前", "", LINE_DIM), (860, "なった直後", "", LINE),
                            (1440, "2年後", "不調のサインが出る人 ↑", AMBER)]:
         d.ellipse([x - 16, 624, x + 16, 656], fill=col)
         text(d, (x, 720), lab, 46, fill=col)
@@ -268,7 +269,11 @@ def r_johnston(d):
 
 
 def s08d():
-    return tower([2, 3], "決めるのは、いつも上の階", [(3, "部長"), (2, "課長（4つ年下）"), (1, "ハルト：決められない")])()
+    set_cast(ROLES, ["", "ハルト", "年下の課長", "ジュン"])
+    try:
+        return tower([2, 3], "決めるのは、いつも上の階", [(3, "部長"), (2, "課長（4つ年下）"), (1, "ハルト：決められない")])()
+    finally:
+        set_cast(ROLES, NAMES)
 
 
 def r_whitehall(d):
@@ -323,7 +328,6 @@ A_REASONS = ["お金（残業代 月3万円 → 手当 月5万円）", "いつ�
 H_REASONS = ["娘が来年、中学受験", "残業代 月5万円前後 ＝ 手当とほぼ同じ", "図面を描くのが、好きだ"]
 
 SCENES = {
-    "S01a": s02c,
     "S02a": s02b,
     "S02b": s02_friday,
     "S02c": s02d,
@@ -348,10 +352,9 @@ SCENES = {
     "S09a": card("5年後", ["43歳のアオイ"], amber=(0,), size=110),
     "S09b": room_say(AOI, "5年後", "答えを、自分で決められる", ["眠れない夜は、減っていた"]),
     "S09d": strength(AOI, "眠れない課長", "決める重さに慣れていく力"),
-    "S09e": reason(1, "アオイの場合", "2年目は重く、5年目は手ごたえに"),
+    "S09e": card("アオイの場合", ["2年目は、重く。", "5年目は、手ごたえに。"], amber=(1,), size=100),
     "S10a": card("5年後", ["43歳のハルト"], amber=(0,), size=110, sub="娘の受験の年、何度も塾の迎えに行けた"),
     "S10d": research("幸せと結びつくもの", "2012年", r_anderson),
-    "S10e": strength(HARUTO, "出世しなかった人", "頼られる場所を作る力"),
     "S10f": card("研究では「尊敬」", ["この話では、", "頼られること"], amber=(1,), size=100),
     "S11b": two_people(("アオイ", "来年から部長"), ("ハルト", "若手を教える係"), "10年後。48歳"),
     "S11d": two_people(("アオイ", "変えられる職場"), ("ハルト", "頼ってくれる若手"), "10年後、笑っていたのは、2人とも",
@@ -373,15 +376,30 @@ def ov_names(d):
 
 
 def ov_kacho(d):
-    text(d, (420, 760), "4つ年下の課長（昔の後輩）", 56, fill=AMBER, stroke=5, anchor="lm")
+    ov_tag("4つ年下の課長（昔、ハルトが教えた後輩）")(d)
 
 
 def ov_night(d):
     text(d, (300, 150), "なぜ、同じことを言ったのか", 64, fill=WHITE, stroke=5, anchor="lm")
 
 
+def ov_tag(label, col=AMBER):
+    """動画の左上に名札（暗い帯の上）"""
+    def draw(d):
+        d.rectangle([0, 0, 1920, 130], fill=(8, 16, 32, 170))
+        text(d, (60, 65), label, 58, fill=col, stroke=4, anchor="lm")
+    return draw
+
+
+def ov_money(d):
+    d.rectangle([0, 0, 900, 1080], fill=(8, 16, 32, 150))
+    text(d, (450, 260), "課長になれば", 64, fill=WHITE, stroke=4)
+    text(d, (450, 420), "手当 月+5万円", 96, fill=AMBER, stroke=5)
+    text(d, (450, 600), "残業代は つかなくなる", 72, fill=LINE, stroke=5)
+
+
 def ov_comment(d):
-    d.rectangle([0, 0, 1920, 1080], fill=(8, 16, 32, 140))
+    d.rectangle([0, 0, 1920, 1080], fill=(8, 16, 32, 200))
     text(d, (960, 200), "最初の数字から、変わった？", 80, fill=WHITE, stroke=5)
     for x, n, s, col in [(660, "1", "受ける", AMBER), (1260, "2", "断る", LINE)]:
         d.ellipse([x - 110, 320, x + 110, 540], outline=col, width=10)
@@ -392,21 +410,23 @@ def ov_comment(d):
 
 # key: (素材, 頭から飛ばす秒, 切り抜き w:h:x:y（1280×720の中）または None, 重ねる絵 or None, 重ねる秒 or None)
 CLIPS = {
+    "S01a": ("E_全階.mp4", 0.0, None, ov_money, None),
     "S01b": ("A_ビル.mp4", 0.0, None, ov_names, 4.5),
     "S01c": ("F_居酒屋.mp4", 0.0, None, None, None),
     "S01d": ("F_居酒屋.mp4", 4.0, "760:428:300:200", ov_quote, None),
     "S01e": ("B_電話.mp4", 0.0, None, ov_night, None),
     "S04c": ("A_ビル.mp4", 0.0, "560:315:640:0", None, None),
     "S05d": ("A_ビル.mp4", 0.0, "560:315:640:380", None, None),
-    "S06c": ("B_電話.mp4", 0.0, None, None, None),
+    "S06c": ("B_電話.mp4", 0.0, None, ov_tag("アオイ（40歳・課長）"), None),
     "S06d": ("B_電話.mp4", 3.0, "900:506:330:60", None, None),
-    "S08b": ("C_年下課長.mp4", 0.0, None, None, None),
+    "S08b": ("C_年下課長.mp4", 0.0, None, ov_tag("ハルト（40歳・係長）", LINE), None),
     "S08c": ("C_年下課長.mp4", 2.5, "640:360:560:340", ov_kacho, None),
-    "S09c": ("G_会議.mp4", 1.0, None, None, None),
-    "S10b": ("D_若手.mp4", 0.0, None, None, None),
+    "S09c": ("G_会議.mp4", 1.0, None, ov_tag("アオイ（43歳・課長）"), None),
+    "S10b": ("D_若手.mp4", 0.0, None, ov_tag("ハルト（43歳）", LINE), None),
     "S10c": ("D_若手.mp4", 2.5, "560:315:600:370", None, None),
     "S11a": ("F_居酒屋.mp4", 1.0, "1000:563:140:100", None, None),
-    "S11c": ("izk48_16x9.png", 0.0, None, None, None),
+    "S10e": ("D_若手.mp4", 1.0, "560:315:600:360", ov_tag("ハルトの強み：頼られる場所を作る力", LINE), None),
+    "S11c": ("F_居酒屋.mp4", 5.0, "760:428:300:200", ov_quote, None),
     "S12a": ("E_全階.mp4", 0.0, None, ov_comment, None),
 }
 MAX_SLOW = 2.0
@@ -449,7 +469,7 @@ def make_clip(key, src, ss, crop, need, dst, overlay=None, until=None):
         last = tmp / "last.png"
         ff("-sseof", "-0.1", "-i", str(a), "-frames:v", "1", "-update", "1", str(last))
         b = tmp / "b.mp4"
-        still_to_video(str(last), str(b), int(rest * 30) + 2, 30, motion="in", zoom=1.06)
+        still_to_video(str(last), str(b), int(rest * 30) + 2, 30, motion="in", zoom=max(1.06, 1 + 0.02 * rest))  # 長い残りは寄りを強めて止まって見せない
         lst = tmp / "l.txt"
         lst.write_text(f"file '{a}'\nfile '{b}'\n")
         ff("-f", "concat", "-safe", "0", "-i", str(lst), "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p",

@@ -206,6 +206,9 @@ def build(folder, voice_dir, out_name, bgm_volume, subtitles=False, telop_size=T
                     t1 = t0 + speak * len(c) / total_chars
                     events.append((t0, t1 + 0.15, c))
                     t0 = t1
+            # 前の字幕が残ったまま次が出ると2行に積まれて順番が逆に見える（2026-12-21 Fable の指摘）→ 次の始まりで切る
+            events = [(s, min(e, events[k + 1][0]) if k + 1 < len(events) else e, c)
+                      for k, (s, e, c) in enumerate(events)]
             ass = tmp / "sub.ass"
             font_file = config["telop_font"]
             write_ass(ass, events, "Meiryo" if "meiryo" in font_file.lower() else "IPAGothic", 54)
