@@ -17,3 +17,10 @@ channel_produce/long/*/完成_ナレーション入り.mp4
 # Seedance 試作（ショート34）の動画は大きいため管理外。元の AI 動画は共有フォルダ 1221_Seedance試作/seedance_src/ に保管
 channel_produce/shorts/34_同じ課長の話/**/*.mp4
 channel_produce/shorts/34_同じ課長の話/*.mp4
+# 長尺「同じ課長の話」の Seedance 動画と書き出しは大きいため管理外（共有フォルダ 1221_Seedance試作/ に保管）
+channel_produce/long/07_同じ課長の話/seedance_src/*.mp4
+channel_produce/long/07_同じ課長の話/media/*.mp4
+channel_produce/long/07_同じ課長の話/*.mp4
+channel_produce/long/07_同じ課長の話/narr_v1/
+channel_produce/long/07_同じ課長の話/seedance_src/izk_*.png
+channel_produce/long/07_同じ課長の話/seedance_src/bldg_[124].png
