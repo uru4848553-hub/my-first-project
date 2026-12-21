@@ -33,7 +33,8 @@ from core.telop import render_png, style_of, wrap_lines  # noqa: E402
 FPS = 30
 PAD = 0.3          # 場面の終わりの間（秒）
 PAD_FIRST = 0.1    # 最初の場面は間を短く（最初の1秒を詰める）
-PAD_LAST = 0.9     # 最後の場面は少し長く
+BGM_FADE = 1.5     # BGM の終わりのフェード（秒）。ループさせるショートは短く（--bgm-fade）
+PAD_LAST = 0.9     # 最後の場面は少し長く（--pad-last で変えられる。ループさせるショートは短く）
 LEAD = 0.05        # 場面の頭からナレーションが始まるまで
 LINE_UNITS = 13    # テロップ1行の文字数（全角）
 TELOP_SIZE = 72
@@ -121,7 +122,9 @@ def write_ass(path, events, font_name, size):
     Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def build(folder, voice_dir, out_name, bgm_volume, subtitles=False):
+def build(folder, voice_dir, out_name, bgm_volume, subtitles=False, telop_size=TELOP_SIZE):
+    global LINE_UNITS
+    LINE_UNITS = max(6, int(13 * TELOP_SIZE / telop_size))   # 文字を大きくしたら1行の文字数を減らす
     folder = Path(folder)
     result = parse_script((folder / "script.md").read_text(encoding="utf-8-sig"))
     if result.errors:
@@ -144,12 +147,12 @@ def build(folder, voice_dir, out_name, bgm_volume, subtitles=False):
     config = dict(DEFAULTS)
     config["width"], config["height"] = SIZE
     if not config.get("telop_font"):
-        for cand in ("C:/Windows/Fonts/meiryob.ttc", "/usr/share/fonts/truetype/fonts-japanese-gothic.ttf",
+        for cand in (str(ROOT / "assets/fonts/NotoSansJP-Black.ttf"), "C:/Windows/Fonts/meiryob.ttc", "/usr/share/fonts/truetype/fonts-japanese-gothic.ttf",
                      "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf"):
             if os.path.exists(cand):
                 config["telop_font"] = cand
                 break
-    config["telop_size"] = TELOP_SIZE
+    config["telop_size"] = telop_size
     style = style_of(config)
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -238,7 +241,7 @@ def build(folder, voice_dir, out_name, bgm_volume, subtitles=False):
         if bgm.exists():
             a_inputs += ["-stream_loop", "-1", "-i", str(bgm)]
             graph.append(f"[{n_in}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={bgm_volume},"
-                         f"atrim=0:{total:.3f},afade=t=out:st={max(0, total - 1.5):.3f}:d=1.5[bgm]")
+                         f"atrim=0:{total:.3f},afade=t=out:st={max(0, total - BGM_FADE):.3f}:d={BGM_FADE}[bgm]")
             a_labels.append("[bgm]")
             n_in += 1
         graph.append("".join(a_labels) + f"amix=inputs={len(a_labels)}:normalize=0,apad,atrim=0:{total:.3f},"
@@ -254,6 +257,7 @@ def build(folder, voice_dir, out_name, bgm_volume, subtitles=False):
 
 
 def main():
+    global PAD_LAST, BGM_FADE
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("folder")
     ap.add_argument("--voice-dir", default="narr")
@@ -261,10 +265,15 @@ def main():
     ap.add_argument("--bgm-volume", type=float, default=0.12)
     ap.add_argument("--landscape", action="store_true", help="横長（1920×1080）で書き出す（長尺）")
     ap.add_argument("--subtitles", action="store_true", help="ナレーションの字幕を画面の下に出す（長尺）")
+    ap.add_argument("--bgm-fade", type=float, default=BGM_FADE, help="BGM の終わりのフェード（秒）")
+    ap.add_argument("--pad-last", type=float, default=PAD_LAST, help="最後の場面の終わりの間（秒）")
+    ap.add_argument("--telop-size", type=int, default=TELOP_SIZE, help="テロップの文字の大きさ（既定72。Seedance 版のショートは96）")
     a = ap.parse_args()
+    PAD_LAST = a.pad_last
+    BGM_FADE = a.bgm_fade
     if a.landscape:
         SIZE[:] = [1920, 1080]
-    build(a.folder, a.voice_dir, a.out, a.bgm_volume, subtitles=a.subtitles)
+    build(a.folder, a.voice_dir, a.out, a.bgm_volume, subtitles=a.subtitles, telop_size=a.telop_size)
 
 
 if __name__ == "__main__":

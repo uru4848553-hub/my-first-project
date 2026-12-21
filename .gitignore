@@ -13,3 +13,7 @@ app_settings.json
 
 # 長尺の高画質版は100MBを超えるため管理外（軽量版をコミット）
 channel_produce/long/*/完成_ナレーション入り.mp4
+
+# Seedance 試作（ショート34）の動画は大きいため管理外。元の AI 動画は共有フォルダ 1221_Seedance試作/seedance_src/ に保管
+channel_produce/shorts/34_同じ課長の話/**/*.mp4
+channel_produce/shorts/34_同じ課長の話/*.mp4
