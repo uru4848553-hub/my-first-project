@@ -25,3 +25,7 @@ channel_produce/long/07_同じ課長の話/narr_v1/
 channel_produce/long/07_同じ課長の話/seedance_src/izk_*.png
 channel_produce/long/07_同じ課長の話/seedance_src/bldg_[124].png
 channel_produce/long/07_同じ課長の話/narr_v*/
+# 長尺「同じ転職の誘い」も同じ（共有フォルダ 1224_同じ転職の誘い/ に保管）
+channel_produce/long/08_同じ転職の誘い/seedance_src/*.mp4
+channel_produce/long/08_同じ転職の誘い/*.mp4
+channel_produce/long/08_同じ転職の誘い/parts/
