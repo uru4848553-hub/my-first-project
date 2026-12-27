@@ -160,6 +160,8 @@ def phrase_times(x, text):
 def when(times, at):
     if at is None or isinstance(at, (int, float)):
         return at
+    if isinstance(at, tuple):                      # (言葉, ずらす秒)：言葉の少し後に出す
+        return R.when(times, at[0]) + at[1]
     return R.when(times, at)
 
 
