@@ -33,3 +33,6 @@ channel_produce/long/08_同じ転職の誘い/parts/
 channel_produce/long/1[0-4]_*/seedance_src/*.mp4
 channel_produce/long/1[0-4]_*/完成.mp4
 channel_produce/long/1[0-4]_*/parts/
+# ショート No.21〜23・35〜（形式6）の完成動画は共有フォルダ 週次/ に保管
+channel_produce/shorts/2[1-3]_*/完成_ナレーション入り.mp4
+channel_produce/shorts/3[5-9]_*/完成_ナレーション入り.mp4
