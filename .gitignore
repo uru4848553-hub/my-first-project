@@ -29,3 +29,7 @@ channel_produce/long/07_同じ課長の話/narr_v*/
 channel_produce/long/08_同じ転職の誘い/seedance_src/*.mp4
 channel_produce/long/08_同じ転職の誘い/*.mp4
 channel_produce/long/08_同じ転職の誘い/parts/
+# 長尺10〜14（12/28〜1/1公開）の動画は大きいため管理外（共有フォルダ 1228-0101_長尺5本/ に保管）
+channel_produce/long/1[0-4]_*/seedance_src/*.mp4
+channel_produce/long/1[0-4]_*/完成.mp4
+channel_produce/long/1[0-4]_*/parts/
