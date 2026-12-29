@@ -20,7 +20,7 @@ def main(folder, mp3, keys):
     text = {x.key: x.text for scene in parsed.scenes for x in scene.sections}
     total = S.duration(mp3)
     gaps = [(a, b) for a, b in S.silences(mp3) if a > .2 and b < total - .2]
-    chosen = S.pick_gaps_v3(gaps, [text[k] for k in keys], total)
+    chosen = S.pick_gaps_v3(gaps, [text[k] for k in keys], total) if len(keys) > 1 else []      # 1場面だけなら切らない
     cuts = [0] + [(a + b) / 2 for a, b in chosen] + [total]
     for i, key in enumerate(keys):
         out = folder / "narr" / f"{key}.mp3"
