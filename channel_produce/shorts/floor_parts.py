@@ -370,7 +370,7 @@ def overview(rooms, labels, lit=None, nums=None, ring=None):
         hy = cy - hf * .5 + hf * HEAD.get(key, .40)       # 顔のあたりを大きく見せる（1人だけ）
         if key in FACE:                                    # 縦長の写真：横幅いっぱいで、顔のあたりを切り抜く
             pw, ph = photo(key).size
-            cell = room(key, .5, FACE[key][1] + .02, pw / ph * (fh - 16) / (x1 - x0), 1.0, False, x1 - x0, fh - 16, 1.0)
+            cell = room(key, .5, FACE[key][1] + .02, pw / ph * (fh - 16) / (x1 - x0), 1.0, len(rooms[k]) > 5 and rooms[k][5], x1 - x0, fh - 16, 1.0)
         else:
             cell = room(key, cx + .02, max(hy, .16), .32, 1.0, False, x1 - x0, fh - 16, 1.0)
         on = lit is None or k in lit

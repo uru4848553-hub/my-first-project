@@ -47,15 +47,15 @@ P.FACE.update(FACE)
 LOW = {"jun1", "jun2", "jun4", "rik1", "rik2", "rik4"}      # 顔が高い写真は、少し下げて字幕が髪にかからないようにする
 
 
-def room(k, cx=.5, cy=None, hf=.95, light=1.0):
-    return (k, cx, cy or (.40 if k in LOW else .45), hf, light)
+def room(k, cx=.5, cy=None, hf=.95, light=1.0, flip=False):
+    return (k, cx, cy or (.40 if k in LOW else .45), hf, light, flip)
 
 
 # ---------------------------------------------------------------- 1コマ目
-def hook(no, l1, l2, labels=None, head=None, extra=None, size=104, y=272, caps=None, cy=.5, hf=.93, cx=.5, foot=None, footy=1470, punch=.93):
+def hook(no, l1, l2, labels=None, head=None, extra=None, size=104, y=272, caps=None, cy=.5, hf=.93, cx=.5, foot=None, footy=1470, punch=.93, flip=False):
     """模型の写真に、問いの2行。0秒目から全部そろっている。foot＝番号札のない回の、下の一言"""
-    src = P.room(f"hook{no}", cx, cy, hf)
-    near = P.room(f"hook{no}", cx, cy, hf * punch)          # 2秒目に、ぐっと寄る
+    src = P.room(f"hook{no}", cx, cy, hf, 1.0, flip)
+    near = P.room(f"hook{no}", cx, cy, hf * punch, 1.0, flip)          # 2秒目に、ぐっと寄る
 
     def f(u, d, T):
         im = P.drift(src if u < 1.9 else near, u, d)
@@ -100,12 +100,12 @@ SUBJ = {39: .52, 40: .50, 41: .48, 42: .36, 43: .60, 44: .47, 45: .42, 46: .52, 
 
 # 図の後ろの写真：場面が進むごとに替える（1場面で前半・後半の2枚）。同じ写真が続くと退屈になるため
 BANDS = {
-    39: "hook39 sho4 rik1 hook39", 40: "jun1 hook40 min3 hook40 jun4 hook40 aoi2 rik4 jun2 hook40 hook40 jun4", 41: "hook41 aoi1 min1 hook41",
+    39: "hook39 sho4 rik1 hook39", 40: "jun1 hook40 jun4 hook40 jun2 hook40 jun1 hook40 jun4 hook40 hook40 jun2", 41: "hook41 aoi1 min1 hook41",
     42: "hook42 aoi3 jun2 hook42", 43: "hook43 aoi1 aoi4 hook43 aoi2 hook43 aoi3 hook43 hook43 aoi4", 44: "hook44 aoi2 min1 hook44", 45: "hook45 min3 jun1 hook45",
     46: "hook46 aoi4 hook46 rik4", 47: "hook47 aoi3 jun4 hook47", 48: "hook48 ken2 rik2 hook48", 49: "hook49 sho2 sho1 hook49", 50: "hook50 yui4 rik4 hook50",
-    51: "hook51 sho3 rik3 hook51", 52: "ken3 hook52 yui2 hook52 hook52 sho3 ken3 yui2 hook52 hook52", 53: "hook53 yui1 ken3 hook53", 54: "hook54 sho2 hook54 min4",
-    55: "ken4 hook55 ken2 hook55 yui1 hook55 ken3 hook55 ken1 ken3 hook55 yui1", 56: "hook56 jun2 jun1 hook56 jun4 hook56 jun1 hook56 hook56 jun4",
-    57: "hook57 aoi1 jun3 hook57 aoi2 hook57 min2 hook57 aoi3 hook57 hook57 min1", 58: "hook58 ken3 yui2 hook58", 59: "hook59 aoi1 min3 hook59",
+    51: "hook51 sho3 rik3 hook51", 52: "ken3 hook52 yui2 hook52 hook52 ken2 ken3 yui2 hook52 hook52", 53: "hook53 yui1 ken3 hook53", 54: "hook54 sho2 hook54 min4",
+    55: "ken4 hook55 ken2 hook55 ken4 hook55 ken3 hook55 ken1 ken3 hook55 ken2", 56: "hook56 jun2 jun1 hook56 jun4 hook56 jun1 hook56 hook56 jun4",
+    57: "hook57 min1 jun3 hook57 jun2 hook57 min2 hook57 min4 hook57 hook57 min1", 58: "hook58 ken3 yui2 hook58", 59: "hook59 aoi1 min3 hook59",
     60: "hook60 jun2 jun1 hook60 jun4 hook60 jun3 hook60 hook60 jun1", 61: "hook61 sho4 rik2 hook61"}
 _used = {}
 
@@ -161,11 +161,24 @@ def begin(T, ats, lead=1.6):
     """図を出しはじめる秒：最初の数字を言う少し前。はじめから立っている棒があれば 0"""
     ts = [when(T, a) for a in ats if a is not None]
     t = min(ts) - lead if ts else 0
-    return t if t > .9 else 0
+    return min(t, 2.0) if t > .9 else 0
+
+
+def pill(im, s, col=AMBER):
+    """題の上の札：何をくらべた数字か（小さな注記だけにしない）、調査ではなく見方だと分かる言葉"""
+    d = ImageDraw.Draw(im)
+    z = fit(s, 46, 900)
+    w = F(z).getlength(s) + 52
+    d.rounded_rectangle((540 - w / 2, 128, 540 + w / 2, 200), 14, fill=(9, 17, 38), outline=col, width=5)
+    d.text((540, 163), s, font=F(z), fill=col, anchor="mm")
 
 
 def sources(im, src, y=1428):
-    for k, s in enumerate((src,) if isinstance(src, str) else src or ()):
+    src = [src] if isinstance(src, str) else list(src or ())
+    for s in src:
+        if s.startswith("^"):
+            pill(im, s[1:])
+    for k, s in enumerate(s for s in src if not s.startswith("^")):
         z = 42
         while F(z).getlength(s) > 830:
             z -= 1
@@ -192,7 +205,7 @@ def hide(s, u, T):
     return re.sub(r"([0-9][0-9,.]*)(万円|円|歳|日|%|割)", f, s)
 
 
-def titles(im, caps, u, T, size=84, y=200):
+def titles(im, caps, u, T, size=84, y=212):
     now = None
     for at, ls in caps:
         if u >= when(T, at) - .04:
@@ -223,14 +236,14 @@ def bars(bg, caps, items, src, cards=(), y0=1306, hmax=450, x0=80, x1=880, gapli
             t0 = 1e9 if at is None else when(T, at) - .05
             w = min(gap * .29, 150)
             if u < t0:
-                top = y0 - hmax * (.46 + .20 * math.sin(u * 3.2 + k * 1.9))          # 答えの前も、棒が伸び縮みして待たせない
-                dr.rectangle((cx - w, top, cx + w, y0 - 4), fill=tuple(int(c * .28 + b * .72) for c, b in zip(col, (9, 17, 38))))
+                top = y0 - hmax * .5          # 答えの前は、全部同じ高さの枠（伸び縮みさせると本当の値に見える。Astra）
+                dr.rectangle((cx - w, top, cx + w, y0 - 4), fill=tuple(int(c * (.24 + .10 * math.sin(u * 5 + k * 2)) + b * .7) for c, b in zip(col, (9, 17, 38))))
                 o = int(u * 60) % 34
                 for yy in range(int(top), y0 - 40, 34):
                     for xx in (cx - w, cx + w):
                         dr.line((xx, yy + o, xx, yy + o + 18), fill=(130, 158, 210), width=6)
                 dr.line((cx - w, top, cx + w, top), fill=(130, 158, 210), width=6)
-                dr.text((cx, (top + y0) / 2), "？", font=F(int(110 + 8 * math.sin(u * 5 + k))), fill=col, anchor="mm", stroke_width=8, stroke_fill=NAVY)
+                dr.text((cx, (top + y0) / 2), "？", font=F(int(116 + 16 * math.sin(u * 5 + k * 2))), fill=col, anchor="mm", stroke_width=8, stroke_fill=NAVY)
                 tops.append(None)
                 continue
             p = ease((u - t0) / .5)
@@ -275,7 +288,7 @@ def rows(bg, caps, items, src, y=890, step=186, h=152, size=88, cards=()):
         for k, (a, b, at, col) in enumerate(items):
             t0 = when(T, at) - .05
             if u < t0:                                          # 声が来る前の行は、暗い枠と「？」で先に見せておく
-                if u >= t0 - 1.2:
+                if u >= t0 - 1.5:
                     yy = y + k * step
                     dr.rounded_rectangle((60, yy, XR, yy + h), 26, fill=(20, 32, 62), outline=(96, 112, 150), width=6)
                     dr.text((100, yy + h / 2), a, font=F(fit(a, 52, 400)), fill=(176, 188, 214), anchor="lm")
@@ -401,6 +414,7 @@ def verdict(bg, title, items, src=None, h=270, y=880):
         if src:
             sources(im, src, 1470)
         titles(im, caps, u, T)
+        pill(im, "ここからは、数字をもとにした見方", CYAN)
         return im
     return alive(f, .03)
 
