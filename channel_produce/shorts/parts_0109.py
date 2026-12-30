@@ -40,7 +40,7 @@ def chips(im, u, labels, t0=.55, y=1392, head=None):
 MONEY = ("年収300万", "年収500万", "年収700万", "年収1000万")
 
 # 縦長の部屋：顔の位置（横, 縦）。最後のビルで顔のあたりを切り抜くのに使う
-FACE = {"ken1": (.71, .47), "ken2": (.50, .43), "ken3": (.40, .53), "ken4": (.55, .45), "yui1": (.65, .41), "yui2": (.40, .43), "yui3": (.50, .44), "yui4": (.40, .48),
+FACE = {"ken1": (.71, .47), "ken2": (.50, .43), "ken3": (.40, .53), "ken4": (.55, .45), "yui1": (.65, .41), "yui2": (.40, .43), "yui3": (.50, .44), "yui4": (.40, .48), "yui5": (.60, .43),
         "sho1": (.55, .40), "sho2": (.58, .53), "sho3": (.48, .45), "sho4": (.36, .47), "rik1": (.58, .37), "rik2": (.36, .37), "rik3": (.50, .43), "rik4": (.57, .35),
         "min1": (.50, .43), "min2": (.68, .40), "min3": (.50, .41), "min4": (.51, .41), "aoi1": (.62, .42), "aoi2": (.55, .43), "aoi3": (.66, .43), "aoi4": (.45, .43),
         "jun1": (.50, .31), "jun2": (.56, .30), "jun3": (.42, .40), "jun4": (.66, .36)}
@@ -114,7 +114,7 @@ BANDS = {
     46: "hook46 yui1 hook46 rik4", 47: "hook47 aoi3 jun4 hook47", 48: "hook48 ken2 rik2 hook48", 49: "hook49 sho2 sho1 hook49", 50: "hook50 yui4 rik4 hook50",
     51: "hook51 sho3 sho3 hook51", 52: "ken3 hook52 yui2 hook52 hook52 ken2 ken3 yui2 hook52 hook52", 53: "hook53 yui1 ken3 hook53", 54: "hook54 sho2 hook54 min4",
     55: "ken4 hook55 ken2 hook55 ken4 hook55 ken3 hook55 ken1 ken3 hook55 ken2", 56: "hook56 jun2 ken4 hook56 jun4 hook56 jun1 hook56 hook56 jun4",
-    57: "hook57 min1 jun3 hook57 jun2 hook57 min2 hook57 min4 hook57 hook57 min1", 58: "hook58 ken3 yui2 hook58", 59: "hook59 aoi1 min3 hook59",
+    57: "hook57 min1 jun3 hook57 tak5 hook57 min2 hook57 min4 hook57 hook57 min1", 58: "hook58 ken3 yui5 hook58", 59: "hook59 aoi1 min3 hook59",
     60: "hook60 jun2 jun1 hook60 jun4 hook60 jun3 hook60 hook60 jun1", 61: "hook61 sho4 rik2 hook61"}
 _used = {}
 
@@ -230,8 +230,8 @@ def titles(im, caps, u, T, size=84, y=212):
         im.paste(t, (x, yy), t)
 
 
-def bars(bg, caps, items, src, cards=(), y0=1306, hmax=450, x0=80, x1=880, gapline=None):
-    """items：[(ラベルの行, 高さ0〜1, 表示, 色, 出る言葉)]。出る言葉が -1 なら最初から立っている、None なら「？」のまま"""
+def bars(bg, caps, items, src, cards=(), y0=1306, hmax=450, x0=80, x1=880, gapline=None, emph=()):
+    """emph＝ラベルを色の板で目立たせる棒の番号。items：[(ラベルの行, 高さ0〜1, 表示, 色, 出る言葉)]。出る言葉が -1 なら最初から立っている、None なら「？」のまま"""
     bg = pick(bg)
 
     def f(u, d, T):
@@ -246,8 +246,12 @@ def bars(bg, caps, items, src, cards=(), y0=1306, hmax=450, x0=80, x1=880, gapli
         tops = []
         for k, (lab, v, shown, col, at) in enumerate(items):
             cx = x0 + gap * (k + .5)
+            hot = k in emph
+            if hot:
+                g = 5 * abs(math.sin(u * 3.4)) if u < 2.4 else 0
+                dr.rounded_rectangle((cx - gap * .5 + 14 - g, y0 + 6 - g, cx + gap * .5 - 14 + g, y0 + 10 + len(lab) * 50 + g), 18, fill=col)
             for q, s in enumerate(lab):
-                dr.text((cx, y0 + 36 + q * 50), s, font=F(fit(s, 48, gap - 12)), fill=WHITE, anchor="mm", stroke_width=6, stroke_fill=NAVY)
+                dr.text((cx, y0 + (33 if hot else 36) + q * 50), s, font=F(fit(s, 50 if hot else 48, gap - (52 if hot else 12))), fill=NAVY if hot else WHITE, anchor="mm", stroke_width=0 if hot else 6, stroke_fill=NAVY)
             t0 = 1e9 if at is None else when(T, at) - .05
             w = min(gap * .29, 150)
             if u < t0:
