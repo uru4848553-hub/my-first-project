@@ -3,7 +3,7 @@
 // 架空の人物：ダイチ（動く）とレン（残る）は48歳の係長で同期。ソウタは38歳の新しい課長。15年前、2人が図面のかき方を教えた後輩
 // お金（架空）：2人とも年収720万円。ダイチは工場へ移り、残業が減って680万円。3年の合計 レン 720,725,740＝2,185万円／ダイチ 680,685,690＝2,055万円 → 差130万円
 // 統計：厚生労働省「令和7年 賃金構造基本統計調査」第8表 課長級の平均年齢49.5歳（男女計。2026-12-30 原文の PDF で確認）https://www.mhlw.go.jp/toukei/itiran/roudou/chingin/kouzou/z2025/dl/08.pdf
-// 研究：Kunze & Menges (2017) Younger supervisors, older subordinates. J. Organizational Behavior 38(4): 461–486。ドイツの61社。年下の上司と年上の部下の年の差が大きい会社ほど、怒りや不安などを感じる人が多い傾向。英国心理学会の紹介記事の要約で確認（論文の本文は未確認）https://www.bps.org.uk/research-digest/young-bosses-supervising-older-workers-fosters-resentment-harms-performance
+// 研究：Kunze & Menges (2017) Younger supervisors, older subordinates. J. Organizational Behavior 38(4): 461–486。ドイツの61社。年下の上司と年上の部下の年の差が大きい会社ほど、怒りや不安などを感じる人が多い傾向。英国心理学会の紹介記事の要約で確認（論文の本文は未確認なので、声では会社の数を言わず、「〜ことがあるという」と弱めた。12/30）https://www.bps.org.uk/research-digest/young-bosses-supervising-older-workers-fosters-resentment-harms-performance
 // 冒頭30秒（S01）は面談室の1場面・ダイチ1人・1つの選択だけ。途中の言い切りは S04c と S07d。テロップは書かない
 // v2（12/30）：Fable の採点（16弾72・17弾80・18弾75点）の指摘を反映
 
@@ -29,7 +29,7 @@
 
 ## S05
 [a] 残ったレンは、朝のあいさつで、困っていた。課長、と呼ぶと、よそよそしい。ソウタ、とは、もう呼べない。だから、あの、とだけ、声をかけた。
-[b] ドイツの、61の会社を調べた研究がある。年下の上司と、年上の部下。その年の差が大きい会社ほど、怒りや、不安を感じる人が、多い傾向があった。
+[b] ドイツの会社を調べた、研究がある。年下の上司と、年上の部下。その年の差が大きいと、怒りや、不安を、感じやすくなることが、あるという。
 [c] 日本の会社を、調べたものではない。でも、残ったレンにも、覚えがあった。言いたいことを、飲みこむ回数が、ふえていた。
 
 ## S06
