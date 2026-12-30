@@ -36,6 +36,7 @@ RED = (214, 48, 44)
 F = R.font
 SLAB = 70          # 階と階のあいだのコンクリートの厚み
 HEAD = {"11C": .47, "12A": .45, "14B": .44, "11H": .44}          # 最後のビルで見せる顔の高さ（部屋の切り抜きの中の割合）
+FACE = {}          # 縦長の部屋の、顔の位置（parts_0109.py が入れる）
 MOVE = 0.32        # 上の階へのぼる時間
 
 
@@ -274,6 +275,9 @@ def note(s, y=1440, size=38):
 # ------------------------------------------------------------------ 部屋
 @lru_cache(None)
 def photo(key):
+    own = HERE / "_共通/部屋" / f"{key}.jpg"        # ショートのために描いた縦長の部屋（2026-12-30〜。ken1、hook39 など）
+    if own.exists():
+        return Image.open(own).convert("RGB")
     hit = list((HERE.parent / "long").glob(f"{key[:2]}_*/seedance_src/{key[2:]}.jpg"))
     return Image.open(hit[0]).convert("RGB")
 
@@ -364,7 +368,11 @@ def overview(rooms, labels, lit=None, nums=None, ring=None):
         key, cx, cy, hf = rooms[k][:4]
         y1 = base - fh * k
         hy = cy - hf * .5 + hf * HEAD.get(key, .40)       # 顔のあたりを大きく見せる（1人だけ）
-        cell = room(key, cx + .02, max(hy, .16), .32, 1.0, False, x1 - x0, fh - 16, 1.0)
+        if key in FACE:                                    # 縦長の写真：横幅いっぱいで、顔のあたりを切り抜く
+            pw, ph = photo(key).size
+            cell = room(key, .5, FACE[key][1] + .02, pw / ph * (fh - 16) / (x1 - x0), 1.0, False, x1 - x0, fh - 16, 1.0)
+        else:
+            cell = room(key, cx + .02, max(hy, .16), .32, 1.0, False, x1 - x0, fh - 16, 1.0)
         on = lit is None or k in lit
         if not on:
             cell = ImageEnhance.Brightness(cell).enhance(.32)
