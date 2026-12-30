@@ -396,6 +396,9 @@ def overview(rooms, labels, lit=None, nums=None, ring=None):
 
 
 # ------------------------------------------------------------------ 動画の組み立て
+MIN_SHOW = 0
+
+
 class Beat:
     """文字や札を1つ出す。at/until は秒か、台本の中の言葉。how：pop（ぽんと出る）/ fade / cut / drop（上から落ちる）"""
     def __init__(self, img, at=0, until=None, how="pop"):
@@ -448,6 +451,13 @@ def render(folder, scenes, out="完成_ナレーション入り.mp4", bgm=None, 
         for b in s.beats:
             b.t0 = max(0, when(s.times, b.at) - (0 if isinstance(b.at, (int, float)) else .04))
             b.t1 = 1e9 if b.until is None else when(s.times, b.until) - (0 if isinstance(b.until, (int, float)) else .04)
+        for b in s.beats:                      # 場面の終わりぎわに出る答えの札は、読める長さ（MIN_SHOW 秒）だけ早めに出す
+            late = b.t0 - max(.3, s.d - MIN_SHOW)
+            if MIN_SHOW and b.how == "drop" and late > 0 and b.t1 > s.d:
+                old, b.t0 = b.t0, b.t0 - late
+                for c in s.beats:
+                    if c is not b and abs(c.t1 - old) < .01 and c.how == "drop":
+                        c.t1 = b.t0
     total = t
     nf = round(total * FPS)
     for i, s in enumerate(scenes):
