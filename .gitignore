@@ -13,3 +13,26 @@ app_settings.json
 
 # 長尺の高画質版は100MBを超えるため管理外（軽量版をコミット）
 channel_produce/long/*/完成_ナレーション入り.mp4
+
+# Seedance 試作（ショート34）の動画は大きいため管理外。元の AI 動画は共有フォルダ 1221_Seedance試作/seedance_src/ に保管
+channel_produce/shorts/34_同じ課長の話/**/*.mp4
+channel_produce/shorts/34_同じ課長の話/*.mp4
+# 長尺「同じ課長の話」の Seedance 動画と書き出しは大きいため管理外（共有フォルダ 1221_Seedance試作/ に保管）
+channel_produce/long/07_同じ課長の話/seedance_src/*.mp4
+channel_produce/long/07_同じ課長の話/media/*.mp4
+channel_produce/long/07_同じ課長の話/*.mp4
+channel_produce/long/07_同じ課長の話/narr_v1/
+channel_produce/long/07_同じ課長の話/seedance_src/izk_*.png
+channel_produce/long/07_同じ課長の話/seedance_src/bldg_[124].png
+channel_produce/long/07_同じ課長の話/narr_v*/
+# 長尺「同じ転職の誘い」も同じ（共有フォルダ 1224_同じ転職の誘い/ に保管）
+channel_produce/long/08_同じ転職の誘い/seedance_src/*.mp4
+channel_produce/long/08_同じ転職の誘い/*.mp4
+channel_produce/long/08_同じ転職の誘い/parts/
+# 長尺10〜15の動画は大きいため管理外（共有フォルダ 1228-0101_長尺5本/、0110_元の会社に戻った男/ に保管）
+channel_produce/long/1[0-5]_*/seedance_src/*.mp4
+channel_produce/long/1[0-5]_*/完成.mp4
+channel_produce/long/1[0-5]_*/parts/
+# ショート No.21〜23・35〜（形式6）の完成動画は共有フォルダ 週次/ に保管
+channel_produce/shorts/2[1-3]_*/完成_ナレーション入り.mp4
+channel_produce/shorts/3[5-9]_*/完成_ナレーション入り.mp4
