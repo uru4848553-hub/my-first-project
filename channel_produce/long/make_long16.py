@@ -7,12 +7,12 @@ from long_parts import *  # noqa: F401,F403
 FOLDER = next(HERE.glob("16_*"))
 SRC = FOLDER / "seedance_src"
 RED = (205, 22, 18, 255)
-KLEE, YOMOGI = (str(HERE.parents[1] / f"assets/fonts/{n}.ttf") for n in ("KleeOne-SemiBold", "Yomogi-Regular"))
+DAI, KLEE, YOMOGI, ZEN = (str(HERE.parents[1] / f"assets/fonts/{n}.ttf") for n in ("YujiBoku-Regular", "KleeOne-SemiBold", "Yomogi-Regular", "ZenKurenaido-Regular"))
 
 
 # ---------- 古い図面に書きこむ赤い字 ----------
 def old_drawing(bottom):
-    """ダイチの字（左、ペン習字ふう）とレンの字（右、丸い字）。紙は 1588×1196 で描いて写真に合わせる"""
+    """ダイチの字（左、角ばった筆の字）とレンの字（右、丸い字）。紙は 1588×1196 で描いて写真に合わせる"""
     from PIL import ImageFont
     im = Image.new("RGBA", (1588, 1196), (255, 255, 255, 0))
     d = ImageDraw.Draw(im)
@@ -22,10 +22,10 @@ def old_drawing(bottom):
         d.text((x, y), s, font=f, fill=RED, anchor="lm", stroke_width=1, stroke_fill=RED)
         if line:
             d.line(line, fill=RED, width=6)
-    w(KLEE, 90, 120, "寸法が ぬけている", 66, (420, 165, 640, 400))
-    w(KLEE, 90, 230, "もっと 太く", 66)
-    w(KLEE, 90, 340, "角を 丸く", 66, (370, 350, 590, 480))
-    w(KLEE, 120, 850, "向きが 逆", 66, (400, 830, 640, 700))
+    w(DAI, 90, 120, "寸法が ぬけている", 74, (420, 165, 640, 400))
+    w(DAI, 90, 230, "もっと 太く", 74)
+    w(DAI, 90, 340, "角を 丸く", 74, (370, 350, 590, 480))
+    w(DAI, 120, 850, "向きが 逆", 74, (400, 830, 640, 700))
     w(YOMOGI, 970, 120, "歯の数を 確かめる", 66, (1130, 165, 950, 380))
     w(YOMOGI, 1080, 260, "ここ、いい線！", 66)
     w(YOMOGI, 1130, 480, "すき間 0.2", 66, (1115, 490, 1040, 540))
@@ -34,17 +34,35 @@ def old_drawing(bottom):
     d.ellipse((560, 520, 760, 720), outline=RED, width=6)
     d.ellipse((880, 380, 1010, 500), outline=RED, width=6)
     if bottom:
-        w(KLEE, 330, 1030, "分からないときは、その場で聞け", 74)
+        w(DAI, 330, 1030, "分からないときは、その場で聞け", 74)
         d.line((330, 1085, 1440, 1085), fill=RED, width=7)
+    return im
+
+
+def new_drawing():
+    """3年後、ソウタの新しい図面：レンと若手2人の、ちがう字"""
+    from PIL import ImageFont
+    im = Image.new("RGBA", (1588, 1196), (255, 255, 255, 0))
+    d = ImageDraw.Draw(im)
+    for font, x, y, s, size, line in ((YOMOGI, 110, 130, "ねじは M8 に", 84, (430, 185, 640, 400)), (YOMOGI, 110, 760, "これで いこう", 80, None),
+                                      (KLEE, 960, 130, "角に 丸みを", 82, (1120, 185, 960, 390)), (KLEE, 1070, 420, "寸法 もれ", 78, (1060, 430, 1010, 500)),
+                                      (ZEN, 1080, 660, "穴が 近い", 78, (1065, 665, 1000, 640))):
+        d.text((x, y), s, font=ImageFont.truetype(font, size), fill=RED, anchor="lm", stroke_width=2, stroke_fill=RED)
+        if line:
+            d.line(line, fill=RED, width=6)
+    d.ellipse((600, 380, 740, 520), outline=RED, width=6)
     return im
 
 
 def make_props():
     import cv2
-    for out, b in (("M1", False), ("M2", True)):
+    for out, b in (("M1", False), ("M2", True), ("M3", None)):
         im = cv2.imread(str(SRC / "M.jpg")).astype(np.float32)
+        if b is None:      # 黄ばんだ紙と電灯の色を、昼の白い紙に
+            g = im.mean(2, keepdims=True)
+            im = np.clip((im * .25 + g * .75) * np.float32([1.22, 1.2, 1.16]) + 14, 0, 246)
         h, w = im.shape[:2]
-        s = np.asarray(old_drawing(b)).astype(np.float32)
+        s = np.asarray(new_drawing() if b is None else old_drawing(b)).astype(np.float32)
         q = np.float32([[243, 64], [1037, 64], [1043, 662], [243, 662]]) * w / 1280
         M = cv2.getPerspectiveTransform(np.float32([[0, 0], [1588, 0], [1588, 1196], [0, 1196]]), q)
         s = cv2.warpPerspective(s, M, (w, h), flags=cv2.INTER_AREA)
@@ -136,7 +154,7 @@ SCENES = {
     "S08d": dict(shots=[dict(src="L", still=True, z=(.52, .46, 1.1, .52, .46, 1.0)), dict(src="L2", at="ふたりは", z=(.62, .40, 1.15, .62, .40, 1.3))],
                  ov=[dict(png=T((1130, 105, "年上：恥を、かかせるのが こわい", 68, CYAN), box=(570, 40, 1690, 170)), at=0, until="ふたりは"), dict(png=T((600, 280, "年下：恥を、かくのが こわい", 68, AMBER), box=(110, 215, 1090, 345)), at="年下は", until="ふたりは"), dict(png=T((290, 170, "よく似た、こわさ", 58, WHITE), box=(20, 105, 560, 235)), at="よく似た")]),
 
-    "S09a": dict(shots=[dict(src="N", ss=0, sp=.6, z=(.5, .48, 1.0, .5, .48, 1.1)), dict(src="N", at="俺が、", ss=3.6, sp=.25, z=(.60, .40, 1.25, .62, .38, 1.4))],
+    "S09a": dict(shots=[dict(src="N", ss=0, sp=.35, z=(.5, .5, 1.0, .5, .5, 1.05)), dict(src="N", at="赤ペンを", ss=.55, sp=.4, z=(.50, .84, 2.5, .50, .84, 2.7)), dict(src="N", at="会議の前に", ss=2.8, sp=.5, z=(.5, .48, 1.0, .5, .48, 1.08)), dict(src="N", at="俺が、", ss=3.6, sp=.25, z=(.60, .40, 1.25, .62, .38, 1.4))],
                  ov=[dict(png=tag("次の朝", WHITE), at=0, until="会議の前に"), dict(png=say(1040, 150, ["会議の前に、", "ふたりで見よう"], (1350, 290), 56), at="会議の前に", until="俺が、"), dict(png=say(800, 190, ["俺が、赤を入れる。", "決めるのは、", "ソウタさんだ"], (1220, 350), 62), at="俺が、")]),
     "S09b": dict(shots=[dict(src="N", still=True, z=(.5, .42, 1.15, .5, .42, 1.05)), dict(src="Q", at="年上も", z=(.52, .45, 1.0, .5, .45, 1.12))],
                  ov=[dict(png=head("呼び方も、決まった", 78, y=110, x=520), at=0, until="年上も"), dict(png=head("年上も、年下も、「さん」で呼ぶ", 80, CYAN, y=110), at="年上も")]),
@@ -149,11 +167,11 @@ SCENES = {
     "S10d": dict(shots=[dict(src="P", z=(.5, .5, 1.05, .5, .5, 1.15)), dict(src="P", at="胸の", z=(.50, .55, 2.0, .50, .55, 2.25)), dict(src="P", at="俺がまちがえたら", z=(.42, .44, 1.2, .42, .44, 1.32))],
                  ov=[dict(png=say(1120, 190, ["俺がまちがえたら、", "これで、", "直してください"], (805, 350), 58), at="俺がまちがえたら", until="俺も"), dict(png=say(1120, 190, ["俺も、", "気づいたら、", "言いますから"], (805, 350), 58), at="俺も")]),
 
-    "S11a": dict(shots=[dict(src=("I", "O"), z=((.29, .42, 1.15, .29, .42, 1.25), (.78, .46, 1.2, .78, .46, 1.3)), dark=.1), dict(src=("I", "O"), at="3年の合計", z=((.29, .42, 1.25, .29, .42, 1.32), (.78, .46, 1.3, .78, .46, 1.38)), dark=.25)],
-                 ov=[dict(png=money(480, 160, "3年後｜残ったレン", "740万円", CYAN, 104), at="残ったレン", until="3年の合計"), dict(png=money(1440, 160, "3年後｜動いたダイチ", "690万円", AMBER, 104), at="動いた", until="3年の合計"),
-                     dict(png=two("レン 720＋725＋740", "2,185万円", CYAN, "ダイチ 680＋685＋690", "2,055万円", AMBER, 100, 160), at="3年の合計"), dict(png=T((960, 790, "レンが 130万円 多い", 92, CYAN), box=(440, 700, 1480, 880)), at="130万円")]),
-    "S11b": dict(shots=[dict(src="S", z=(.5, .42, 1.12, .5, .42, 1.0)), dict(src="Q", at="残ったレンの机", z=(.5, .5, 1.0, .5, .5, 1.12)), dict(src="Q", at="若手の字も", z=(.40, .42, 1.6, .52, .42, 1.6))],
-                 ov=[dict(png=T((400, 200, "ダイチの3年", 72, WHITE), (400, 320, "月曜が、いやじゃない", 72, AMBER), box=(20, 120, 780, 400)), at="それでも", until="残ったレンの机"), dict(png=head("赤い字は、もう ひとりのものではない", 74, y=75), at="赤い字は")]),
+    "S11a": dict(shots=[dict(src=("Q", "T"), z=((.20, .5, 1.1, .20, .5, 1.18), (.52, .55, 1.35, .52, .55, 1.45))), dict(src=("Q", "T"), at="3年の合計", z=((.20, .5, 1.18, .20, .5, 1.24), (.52, .55, 1.45, .52, .55, 1.52)), dark=.15)],
+                 ov=[dict(png=money(480, 640, "3年後｜残ったレン", "740万円", CYAN, 104), at="残ったレン", until="3年の合計"), dict(png=money(1440, 640, "3年後｜動いたダイチ", "690万円", AMBER, 104), at="動いた", until="3年の合計"),
+                     dict(png=two("レン 720＋725＋740", "2,185万円", CYAN, "ダイチ 680＋685＋690", "2,055万円", AMBER, 100, 610), at="3年の合計"), dict(png=T((960, 815, "レンが 130万円 多い", 88, CYAN), box=(440, 745, 1480, 885)), at="130万円")]),
+    "S11b": dict(shots=[dict(src="S", z=(.5, .42, 1.12, .5, .42, 1.0)), dict(src="Q", at="残ったレンの机", z=(.5, .5, 1.0, .5, .5, 1.12)), dict(src="M3", at="赤い字は", z=(.5, .46, 1.08, .5, .46, 1.2))],
+                 ov=[dict(png=T((400, 200, "ダイチの3年", 72, WHITE), (400, 320, "月曜が、いやじゃない", 72, AMBER), box=(20, 120, 780, 400)), at="それでも", until="残ったレンの机"), dict(png=T((640, 480, "レンの字", 64, CYAN), box=(470, 415, 810, 545)), at="赤い字は"), dict(png=T((1340, 790, "若手の字", 64, AMBER), box=(1170, 725, 1510, 855)), at="若手の字も")]),
 
     "S12a": dict(shots=[dict(src=("I", "P"), z=((.29, .42, 1.15, .29, .42, 1.25), (.27, .44, 1.2, .27, .44, 1.3)), dark=.1), dict(src="N", at="残って得を", ss=3.2, sp=.3, z=(.5, .40, 1.0, .5, .40, 1.05)), dict(src="J", at="言えないまま", z=(.61, .32, 1.5, .61, .32, 1.7), dark=.1)],
                  ov=[dict(png=T((960, 110, "研究の結論ではなく、ふたりから見えた答え", 60, WHITE), box=(310, 50, 1610, 170)), at="研究の結論", until="残って得を"),
