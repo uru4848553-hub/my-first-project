@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 import floor_parts as P
 from floor_parts import AMBER, CYAN, F, H, INK, NAVY, RED, W, WHITE, Beat, Scene, blueprint, caption, card, ease, fit, floor_tag, plain, when
-from make_shorts_0102to0108 import BGM, BGM2, DOUKI, INC, ROLE, STAFF, C, alive, cta, over, series  # noqa: F401
+from make_shorts_0102to0108 import BGM, BGM2, DOUKI, INC, ROLE, STAFF, C, alive, cta as _cta, over, series  # noqa: F401
 
 GRAY = (150, 156, 172)
 XC, XR = 480, 900          # スマホの右のボタン（x>900・y950〜1650）に字がかからないように、下の部品は左へ寄せる
@@ -52,19 +52,20 @@ def room(k, cx=.5, cy=None, hf=.95, light=1.0):
 
 
 # ---------------------------------------------------------------- 1コマ目
-def hook(no, l1, l2, labels=None, head=None, extra=None, size=104, y=272, caps=None, cy=.5, hf=.93, cx=.5, foot=None):
+def hook(no, l1, l2, labels=None, head=None, extra=None, size=104, y=272, caps=None, cy=.5, hf=.93, cx=.5, foot=None, footy=1470, punch=.93):
     """模型の写真に、問いの2行。0秒目から全部そろっている。foot＝番号札のない回の、下の一言"""
     src = P.room(f"hook{no}", cx, cy, hf)
+    near = P.room(f"hook{no}", cx, cy, hf * punch)          # 2秒目に、ぐっと寄る
 
     def f(u, d, T):
-        im = P.drift(src, u, d)
+        im = P.drift(src if u < 1.9 else near, u, d)
         series(im, no)
         if extra:
             extra(im, u, d, T)
         if labels:
             chips(im, u, labels, head=head)
         if foot and u > .5:
-            g, x, yy = card(foot, y=1470, size=84, tilt=-2)
+            g, x, yy = card(foot, y=footy, size=84, tilt=-2)
             im.paste(g, (x, int(yy - 90 * (1 - ease((u - .5) / .2)))), g)
         two = (l1, l2)
         for at, a, b in (caps or []):
@@ -97,30 +98,78 @@ def floor(i, bg, caps, cards=(), inc=True, ask=None, key=None, se=(), tag=None):
 SUBJ = {39: .52, 40: .50, 41: .48, 42: .36, 43: .60, 44: .47, 45: .42, 46: .52, 47: .47, 48: .50, 49: .52, 50: .67, 51: .50, 52: .58, 53: .44, 54: .66, 55: .72, 56: .60, 57: .56, 58: .60, 59: .42, 60: .44, 61: .53}
 
 
-@lru_cache(None)
-def dim(key):
-    """上：模型の写真（くっきり）、下：紺の地に溶ける"""
+# 図の後ろの写真：場面が進むごとに替える（1場面で前半・後半の2枚）。同じ写真が続くと退屈になるため
+BANDS = {
+    39: "hook39 sho4 rik1 hook39", 40: "jun1 hook40 min3 hook40 jun4 hook40 aoi2 rik4 jun2 hook40 hook40 jun4", 41: "hook41 aoi1 min1 hook41",
+    42: "hook42 aoi3 jun2 hook42", 43: "hook43 aoi1 aoi4 hook43 aoi2 hook43 aoi3 hook43 hook43 aoi4", 44: "hook44 aoi2 min1 hook44", 45: "hook45 min3 jun1 hook45",
+    46: "hook46 aoi4 hook46 rik4", 47: "hook47 aoi3 jun4 hook47", 48: "hook48 ken2 rik2 hook48", 49: "hook49 sho2 sho1 hook49", 50: "hook50 yui4 rik4 hook50",
+    51: "hook51 sho3 rik3 hook51", 52: "ken3 hook52 yui2 hook52 hook52 sho3 ken3 yui2 hook52 hook52", 53: "hook53 yui1 ken3 hook53", 54: "hook54 sho2 hook54 min4",
+    55: "ken4 hook55 ken2 hook55 yui1 hook55 ken3 hook55 ken1 ken3 hook55 yui1", 56: "hook56 jun2 jun1 hook56 jun4 hook56 jun1 hook56 hook56 jun4",
+    57: "hook57 aoi1 jun3 hook57 aoi2 hook57 min2 hook57 aoi3 hook57 hook57 min1", 58: "hook58 ken3 yui2 hook58", 59: "hook59 aoi1 min3 hook59",
+    60: "hook60 jun2 jun1 hook60 jun4 hook60 jun3 hook60 hook60 jun1", 61: "hook61 sho4 rik2 hook61"}
+_used = {}
+
+
+def pick(bg):
+    """この場面で使う写真2枚（場面を組む順に取り出す）"""
+    if not isinstance(bg, str):
+        return bg
+    n = int(bg[4:])
+    ks = BANDS[n].split()
+    i = _used.get(n, 0)
+    _used[n] = i + 2
+    return ks[i % len(ks)], ks[(i + 1) % len(ks)]
+
+
+@lru_cache(8)
+def dim(key, full=False):
+    """上：模型の写真（くっきり）、下：紺の地に溶ける。full＝図が出る前の、写真を大きく見せる形"""
     im = P.photo(key)
     im = im.resize((W, round(im.height * W / im.width)), Image.LANCZOS)
-    out = Image.new("RGB", (W, H), (9, 17, 38))
+    face = SUBJ[int(key[4:])] if key.startswith("hook") else FACE[key][1]
+    top = int((700 if key.startswith("hook") else 610) - face * im.height)      # 人の顔が大きい写真は上へ（あごが札に隠れないように）
+    end = top + im.height
+    if top > 0:                                              # 上が足りないときは、上の端をのばしてつなぐ
+        lay = Image.new("RGB", (W, H), (9, 17, 38))
+        lay.paste(im.crop((0, 0, W, 40)).resize((W, top + 2)).filter(ImageFilter.GaussianBlur(30)), (0, 0))
+    else:
+        lay = Image.new("RGB", (W, H), (9, 17, 38))
+    lay.paste(im, (0, top))
+    low = (lambda y: (1 - .55 * min(1, max(0, (y - 1250) / 400))) * min(1, max(0, (end - y) / 260))) if full else (lambda y: min(1, max(0, (960 - y) / 170)))
     m = Image.new("L", (1, H))
-    m.putdata([int(255 * (.30 + .62 * min(1, max(0, (y - 330) / 150))) * min(1, max(0, (930 - y) / 170))) for y in range(H)])
-    lay = Image.new("RGB", (W, H), (9, 17, 38))
-    lay.paste(im, (0, int(640 - SUBJ[int(key[4:])] * im.height)))
+    m.putdata([int(255 * (.30 + .64 * min(1, max(0, (y - 360) / 160))) * low(y)) for y in range(H)])
+    out = Image.new("RGB", (W, H), (9, 17, 38))
     out.paste(lay, (0, 0), m.resize((W, H)))
     return out
 
 
-def ground(bg):
-    return blueprint(bg) if isinstance(bg, tuple) else dim(bg) if bg else blueprint()
+def ground(bg, u=0.0, d=9.0, t=0.0):
+    """図の地。t＝図が出はじめる秒（それまでは写真を大きく見せる）。後半は2枚目の写真へ替わる"""
+    if not (isinstance(bg, tuple) and bg and isinstance(bg[0], str)):
+        return blueprint(bg) if bg else blueprint()
+    cut = max(d * .52, t + 1.2)
+    a = 0 if d < 5 or u < cut else ease((u - cut) / .25)
+    k = bg[1] if a > 0 else bg[0]
+    p = 1 if t <= 0 else ease((u - t) / .35) if u > t else 0
+    im = dim(k) if p >= 1 else dim(k, True) if p <= 0 else Image.blend(dim(k, True), dim(k), p)
+    if 0 < a < 1:
+        im = Image.blend(dim(bg[0]) if p >= 1 else dim(bg[0], True), im, a)
+    return im.copy()
 
 
-def sources(im, src, y=1478):
+def begin(T, ats, lead=1.6):
+    """図を出しはじめる秒：最初の数字を言う少し前。はじめから立っている棒があれば 0"""
+    ts = [when(T, a) for a in ats if a is not None]
+    t = min(ts) - lead if ts else 0
+    return t if t > .9 else 0
+
+
+def sources(im, src, y=1428):
     for k, s in enumerate((src,) if isinstance(src, str) else src or ()):
         z = 42
         while F(z).getlength(s) > 830:
             z -= 1
-        yy = y + k * 76
+        yy = y + k * 70
         d = ImageDraw.Draw(im)
         d.text((XC, yy + 34), s, font=F(z), fill=(214, 224, 240), anchor="mm", stroke_width=5, stroke_fill=(9, 17, 38))
 
@@ -153,13 +202,17 @@ def titles(im, caps, u, T, size=84, y=200):
         im.paste(t, (x, yy), t)
 
 
-def bars(bg, caps, items, src, cards=(), y0=1340, hmax=480, x0=80, x1=880, gapline=None):
+def bars(bg, caps, items, src, cards=(), y0=1306, hmax=450, x0=80, x1=880, gapline=None):
     """items：[(ラベルの行, 高さ0〜1, 表示, 色, 出る言葉)]。出る言葉が -1 なら最初から立っている、None なら「？」のまま"""
-    base = ground(bg)
+    bg = pick(bg)
 
     def f(u, d, T):
-        im = base.copy()
+        tb = begin(T, [q[4] for q in items])
+        im = ground(bg, u, d, tb)
         dr = ImageDraw.Draw(im)
+        if u < tb:
+            titles(im, caps, u, T)
+            return im
         dr.line((x0 - 20, y0, x1 + 20, y0), fill=WHITE, width=7)
         gap = (x1 - x0) / len(items)
         tops = []
@@ -210,15 +263,19 @@ def bars(bg, caps, items, src, cards=(), y0=1340, hmax=480, x0=80, x1=880, gapli
 
 def rows(bg, caps, items, src, y=890, step=186, h=152, size=88, cards=()):
     """上から順に積む計算の行。items：[(左の文字, 右の値, 出る言葉, 色)]。最後の行だけ大きく"""
-    base = ground(bg)
+    bg = pick(bg)
 
     def f(u, d, T):
-        im = base.copy()
+        tb = begin(T, [q[2] for q in items], 1.3)
+        im = ground(bg, u, d, tb)
         dr = ImageDraw.Draw(im)
+        if u < tb:
+            titles(im, caps, u, T)
+            return im
         for k, (a, b, at, col) in enumerate(items):
             t0 = when(T, at) - .05
             if u < t0:                                          # 声が来る前の行は、暗い枠と「？」で先に見せておく
-                if u >= .2 + k * .25:
+                if u >= t0 - 1.2:
                     yy = y + k * step
                     dr.rounded_rectangle((60, yy, XR, yy + h), 26, fill=(20, 32, 62), outline=(96, 112, 150), width=6)
                     dr.text((100, yy + h / 2), a, font=F(fit(a, 52, 400)), fill=(176, 188, 214), anchor="lm")
@@ -251,13 +308,17 @@ def person(dr, cx, cy, s, col):
 
 def people(bg, caps, n, cols, on, at, src, col=AMBER, size=None, cards=(), off=(74, 92, 134), y=890, h=500):
     """人の形を n 人並べ、声に合わせて on 人を光らせる"""
-    base = ground(bg)
+    bg = pick(bg)
     nr = -(-n // cols)
     s = size or min(840 / cols, h / nr) * .84
 
     def f(u, d, T):
-        im = base.copy()
+        tb = begin(T, [at] + [c[1] for c in cards], 2.4)
+        im = ground(bg, u, d, tb)
         dr = ImageDraw.Draw(im)
+        if u < tb:
+            titles(im, caps, u, T)
+            return im
         t0 = when(T, at) - .05
         lit = 0 if u < t0 else int(on * ease((u - t0) / .7) + .5)
         cw, ch = 840 / cols, h / nr
@@ -276,10 +337,10 @@ def people(bg, caps, n, cols, on, at, src, col=AMBER, size=None, cards=(), off=(
 
 def big(bg, caps, val, at, src, sub=None, cards=(), wait="？", col=AMBER, y=1100, size=210):
     """大きな数字を1つ。答えの前は「？」が揺れる"""
-    base = ground(bg)
+    bg = pick(bg)
 
     def f(u, d, T):
-        im = base.copy()
+        im = ground(bg, u, d)
         dr = ImageDraw.Draw(im)
         t0 = when(T, at) - .05
         dr.rounded_rectangle((60, y - 200, XR, y + 180), 34, fill=(250, 248, 240), outline=col, width=12)
@@ -299,12 +360,28 @@ def big(bg, caps, val, at, src, sub=None, cards=(), wait="？", col=AMBER, y=110
     return alive(f, .035)
 
 
+def cta(rooms, labels, key, **k):
+    """最後のビル。右のボタンに札がかからないように、絵だけ左へ寄せる"""
+    sc = _cta(rooms, labels, key, **k)
+    g, n = sc.bg, 44
+
+    def f(u, d, T):
+        im = g(u, d, T)
+        out = Image.new("RGB", im.size)
+        out.paste(im, (-n, 0))
+        out.paste(im.crop((W - n, 0, W, H)), (W - n, 0))
+        return out
+    sc.bg = f
+    return sc
+
+
 def verdict(bg, title, items, src=None, h=270, y=880):
     """言い切り：条件 → 答え。items：[(条件, 条件が出る言葉, 答え, 答えが出る言葉, 色)]。title は1組か、[(言葉, 行)]"""
     caps = title if isinstance(title, list) else [(0, title)]
+    bg = pick(bg)
 
     def f(u, d, T):
-        im = ground(bg).copy()
+        im = ground(bg, u, d)
         dr = ImageDraw.Draw(im)
         for k, (a, ta, b, tb, col) in enumerate(items):
             t0, t1 = when(T, ta) - .05, when(T, tb) - .05
@@ -322,7 +399,7 @@ def verdict(bg, title, items, src=None, h=270, y=880):
             else:
                 dr.text((XC, yy + 190 + 6 * math.sin(u * 5)), "？", font=F(104), fill=col, anchor="mm")
         if src:
-            sources(im, src)
+            sources(im, src, 1470)
         titles(im, caps, u, T)
         return im
     return alive(f, .03)
@@ -330,8 +407,10 @@ def verdict(bg, title, items, src=None, h=270, y=880):
 
 def cta2(key, bg, q, one, two, a1, a2, last="コメントで"):
     """最後の2択：大きな1と2"""
+    bg = pick(bg)
+
     def f(u, d, T):
-        im = dim(bg).copy()
+        im = ground(bg, u, d)
         dr = ImageDraw.Draw(im)
         for k, (s, at, col) in enumerate(((one, a1, AMBER), (two, a2, CYAN))):
             t0 = when(T, at) - .05 if not isinstance(at, (int, float)) else at
