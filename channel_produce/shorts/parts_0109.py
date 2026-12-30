@@ -1,14 +1,39 @@
 """ショート39〜61 の部品（2026-12-30）。1コマ目は模型の写真、調査は「写真をぼかした地」か方眼の上に描く。"""
 import math
+import re
 from functools import lru_cache
 
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 import floor_parts as P
-from floor_parts import AMBER, CYAN, F, H, INK, NAVY, RED, W, WHITE, Beat, Scene, blueprint, caption, card, ease, fit, floor_tag, note, plain, when
-from make_shorts_0102to0108 import BGM, BGM2, DOUKI, INC, ROLE, STAFF, C, K, alive, chips, cta, over, series  # noqa: F401
+from floor_parts import AMBER, CYAN, F, H, INK, NAVY, RED, W, WHITE, Beat, Scene, blueprint, caption, card, ease, fit, floor_tag, plain, when
+from make_shorts_0102to0108 import BGM, BGM2, DOUKI, INC, ROLE, STAFF, C, alive, cta, over, series  # noqa: F401
 
 GRAY = (150, 156, 172)
+XC, XR = 480, 900          # スマホの右のボタン（x>900・y950〜1650）に字がかからないように、下の部品は左へ寄せる
+
+
+def card(lines, x=XC, **k):
+    return P.card(lines, x=x, **k)
+
+
+def K(lines, at=0, until=None, **k):
+    return Beat(card(tuple(lines) if isinstance(lines, list) else lines, **k), at, until, "drop")
+
+
+def chips(im, u, labels, t0=.55, y=1392, head=None):
+    """1コマ目の2拍目：4つの階の「？」の札（右のボタンを避けて 900 まで）"""
+    d = ImageDraw.Draw(im)
+    for k, lab in enumerate(labels):
+        v = u - t0 - k * .22
+        if v < 0:
+            continue
+        cx, cy = 158 + k * 212, y + 80 + int(40 * (1 - ease(v / .18))) + int(5 * math.sin(u * 4 + k))
+        d.rounded_rectangle((cx - 98, cy - 82, cx + 98, cy + 82), 20, fill=(8, 16, 36), outline=AMBER, width=6)
+        d.text((cx, cy - 42), lab, font=F(fit(lab, 48, 176)), fill=WHITE, anchor="mm")
+        d.text((cx, cy + 30), "？", font=F(80), fill=AMBER, anchor="mm")
+
+
 MONEY = ("300万", "500万", "700万", "1000万")
 
 # 縦長の部屋：顔の位置（横, 縦）。最後のビルで顔のあたりを切り抜くのに使う
@@ -68,22 +93,36 @@ def floor(i, bg, caps, cards=(), inc=True, ask=None, key=None, se=(), tag=None):
 
 
 # ---------------------------------------------------------------- 図の地
+# 図の場面でも、1コマ目の模型を上に残す（暗い地に札だけが続かないように）。数字は写真の中で見せたい所の高さ（0〜1）
+SUBJ = {39: .52, 40: .50, 41: .48, 42: .36, 43: .60, 44: .47, 45: .42, 46: .52, 47: .47, 48: .50, 49: .52, 50: .67, 51: .50, 52: .58, 53: .44, 54: .66, 55: .72, 56: .60, 57: .56, 58: .60, 59: .42, 60: .44, 61: .53}
+
+
 @lru_cache(None)
-def dim(key, k=.34, blur=10, cy=.5, hf=.93):
-    """1コマ目の写真をぼかして暗くした地。文字と図が読める"""
-    im = P.room(key, .5, cy, hf, 1.0, False, W, H, 1.0).filter(ImageFilter.GaussianBlur(blur))
-    im = ImageEnhance.Brightness(im).enhance(k)
-    return Image.blend(im, Image.new("RGB", im.size, (10, 20, 46)), .35)
+def dim(key):
+    """上：模型の写真（くっきり）、下：紺の地に溶ける"""
+    im = P.photo(key)
+    im = im.resize((W, round(im.height * W / im.width)), Image.LANCZOS)
+    out = Image.new("RGB", (W, H), (9, 17, 38))
+    m = Image.new("L", (1, H))
+    m.putdata([int(255 * (.30 + .62 * min(1, max(0, (y - 330) / 150))) * min(1, max(0, (930 - y) / 170))) for y in range(H)])
+    lay = Image.new("RGB", (W, H), (9, 17, 38))
+    lay.paste(im, (0, int(640 - SUBJ[int(key[4:])] * im.height)))
+    out.paste(lay, (0, 0), m.resize((W, H)))
+    return out
 
 
 def ground(bg):
     return blueprint(bg) if isinstance(bg, tuple) else dim(bg) if bg else blueprint()
 
 
-def sources(im, src, y=1528):
+def sources(im, src, y=1478):
     for k, s in enumerate((src,) if isinstance(src, str) else src or ()):
-        g, x, yy = note(s, y + k * 78, 38)
-        im.paste(g, (x, yy), g)
+        z = 42
+        while F(z).getlength(s) > 830:
+            z -= 1
+        yy = y + k * 76
+        d = ImageDraw.Draw(im)
+        d.text((XC, yy + 34), s, font=F(z), fill=(214, 224, 240), anchor="mm", stroke_width=5, stroke_fill=(9, 17, 38))
 
 
 def drop(im, g, u, t0, dy=110):
@@ -93,40 +132,52 @@ def drop(im, g, u, t0, dy=110):
         im.paste(p, (x, int(y - dy * (1 - ease((u - t0) / .2)) + (4 * math.sin(u * 2.1) if u > t0 + .2 else 0))), p)
 
 
+def hide(s, u, T):
+    """まだ声が言っていない数字は「？」にしておく（字幕が答えを先に言わないように）"""
+    def f(m):
+        try:
+            t = when(T, m[1].replace(",", "") + m[2].replace("%", "パーセント"))
+        except (Exception, SystemExit):
+            return m[0]
+        return m[0] if u >= t - .05 else "？" + m[2]
+    return re.sub(r"([0-9][0-9,.]*)(万円|円|歳|日|%|割)", f, s)
+
+
 def titles(im, caps, u, T, size=84, y=200):
     now = None
     for at, ls in caps:
         if u >= when(T, at) - .04:
-            now = ls
+            now = ls if at == 0 else [hide(s, u, T) for s in ls]
     if now:
         t, x, yy = caption(tuple(now), size, y)
         im.paste(t, (x, yy), t)
 
 
-def bars(bg, caps, items, src, cards=(), y0=1385, hmax=700, x0=110, x1=970, gapline=None):
+def bars(bg, caps, items, src, cards=(), y0=1340, hmax=480, x0=80, x1=880, gapline=None):
     """items：[(ラベルの行, 高さ0〜1, 表示, 色, 出る言葉)]。出る言葉が -1 なら最初から立っている、None なら「？」のまま"""
     base = ground(bg)
 
     def f(u, d, T):
         im = base.copy()
         dr = ImageDraw.Draw(im)
-        dr.line((x0 - 40, y0, x1 + 40, y0), fill=WHITE, width=7)
+        dr.line((x0 - 20, y0, x1 + 20, y0), fill=WHITE, width=7)
         gap = (x1 - x0) / len(items)
         tops = []
         for k, (lab, v, shown, col, at) in enumerate(items):
             cx = x0 + gap * (k + .5)
             for q, s in enumerate(lab):
-                dr.text((cx, y0 + 38 + q * 54), s, font=F(fit(s, 50, gap - 12)), fill=WHITE, anchor="mm", stroke_width=6, stroke_fill=NAVY)
+                dr.text((cx, y0 + 36 + q * 50), s, font=F(fit(s, 48, gap - 12)), fill=WHITE, anchor="mm", stroke_width=6, stroke_fill=NAVY)
             t0 = 1e9 if at is None else when(T, at) - .05
             w = min(gap * .29, 150)
             if u < t0:
-                top = y0 - hmax * .42
+                top = y0 - hmax * (.46 + .20 * math.sin(u * 3.2 + k * 1.9))          # 答えの前も、棒が伸び縮みして待たせない
+                dr.rectangle((cx - w, top, cx + w, y0 - 4), fill=tuple(int(c * .28 + b * .72) for c, b in zip(col, (9, 17, 38))))
                 o = int(u * 60) % 34
                 for yy in range(int(top), y0 - 40, 34):
                     for xx in (cx - w, cx + w):
                         dr.line((xx, yy + o, xx, yy + o + 18), fill=(130, 158, 210), width=6)
                 dr.line((cx - w, top, cx + w, top), fill=(130, 158, 210), width=6)
-                dr.text((cx, y0 - hmax * .20 + 14 * math.sin(u * 5 + k)), "？", font=F(140), fill=col, anchor="mm", stroke_width=8, stroke_fill=NAVY)
+                dr.text((cx, (top + y0) / 2), "？", font=F(int(110 + 8 * math.sin(u * 5 + k))), fill=col, anchor="mm", stroke_width=8, stroke_fill=NAVY)
                 tops.append(None)
                 continue
             p = ease((u - t0) / .5)
@@ -144,9 +195,9 @@ def bars(bg, caps, items, src, cards=(), y0=1385, hmax=700, x0=110, x1=970, gapl
             a, b, s, at = gapline
             t0 = when(T, at) - .05
             if u >= t0 and tops[a] and tops[b]:
-                lo = max(tops[a], tops[b])                      # 低いほうの棒の上に、差の札を置く
+                lo = max(tops[a], tops[b])                      # 低いほうの棒の数字の上に、差の札を置く（棒は隠さない）
                 xa = x0 + gap * ((a if tops[a] == lo else b) + .5)
-                drop(im, card(s, x=int(xa), y=int((lo + y0) / 2), size=78, edge=RED, tilt=-3, max_w=440), u, t0, 60)
+                drop(im, card(s, x=int(xa), y=int(lo - 205), size=78, edge=RED, tilt=-3, max_w=300 if len(items) < 3 else 230), u, t0, 60)
         for t, at, until, kw in cards:
             t0 = when(T, at) - .04
             if t0 <= u < (1e9 if until is None else when(T, until) - .04):
@@ -157,7 +208,7 @@ def bars(bg, caps, items, src, cards=(), y0=1385, hmax=700, x0=110, x1=970, gapl
     return alive(f, .035)
 
 
-def rows(bg, caps, items, src, y=560, step=236, h=196, size=92):
+def rows(bg, caps, items, src, y=890, step=186, h=152, size=88, cards=()):
     """上から順に積む計算の行。items：[(左の文字, 右の値, 出る言葉, 色)]。最後の行だけ大きく"""
     base = ground(bg)
 
@@ -166,18 +217,27 @@ def rows(bg, caps, items, src, y=560, step=236, h=196, size=92):
         dr = ImageDraw.Draw(im)
         for k, (a, b, at, col) in enumerate(items):
             t0 = when(T, at) - .05
-            if u < t0:
+            if u < t0:                                          # 声が来る前の行は、暗い枠と「？」で先に見せておく
+                if u >= .2 + k * .25:
+                    yy = y + k * step
+                    dr.rounded_rectangle((60, yy, XR, yy + h), 26, fill=(20, 32, 62), outline=(96, 112, 150), width=6)
+                    dr.text((100, yy + h / 2), a, font=F(fit(a, 52, 400)), fill=(176, 188, 214), anchor="lm")
+                    dr.text((XR - 60, yy + h / 2 + 6 * math.sin(u * 5 + k)), "？", font=F(96), fill=col, anchor="rm")
                 continue
             q = ease((u - t0) / .24)
-            yy = y + k * step + int(60 * (1 - q))
+            yy = y + k * step + int(40 * (1 - q))
             last = k == len(items) - 1
             g = int(5 * math.sin(u * 4)) if last else 0
-            dr.rounded_rectangle((70 - g, yy - g, 1010 + g, yy + h + g), 26, fill=(250, 247, 238), outline=col, width=12 if last else 7)
-            dr.text((112, yy + h / 2), a, font=F(za := fit(a, 52, 380)), fill=(84, 88, 104), anchor="lm")
-            room_b = 968 - 112 - 34 - dr.textlength(a, font=F(za))
-            dr.text((968, yy + h / 2), plain(b), font=F(fit(b, size, room_b)), fill=RED if "{" in b else INK, anchor="rm")
+            dr.rounded_rectangle((60 - g, yy - g, XR + g, yy + h + g), 26, fill=(250, 247, 238), outline=col, width=12 if last else 7)
+            dr.text((100, yy + h / 2), a, font=F(za := fit(a, 52, 380)), fill=(84, 88, 104), anchor="lm")
+            room_b = XR - 40 - 100 - 30 - dr.textlength(a, font=F(za))
+            dr.text((XR - 40, yy + h / 2), plain(b), font=F(fit(b, size, room_b)), fill=RED if "{" in b else INK, anchor="rm")
             if k:
-                dr.polygon([(510, yy - 34), (570, yy - 34), (540, yy - 6)], fill=WHITE)
+                dr.polygon([(450, yy - 30), (510, yy - 30), (480, yy - 4)], fill=WHITE)
+        for t, at, until, kw in cards:
+            t0 = when(T, at) - .04
+            if u >= t0:
+                drop(im, card(t, **kw), u, t0)
         sources(im, src)
         titles(im, caps, u, T)
         return im
@@ -189,21 +249,21 @@ def person(dr, cx, cy, s, col):
     dr.pieslice((cx - s * .42, cy + .04 * s, cx + s * .42, cy + s * .96), 180, 360, fill=col)
 
 
-def people(bg, caps, n, cols, on, at, src, col=AMBER, size=None, cards=(), off=(74, 92, 134), y=620, h=720):
+def people(bg, caps, n, cols, on, at, src, col=AMBER, size=None, cards=(), off=(74, 92, 134), y=890, h=500):
     """人の形を n 人並べ、声に合わせて on 人を光らせる"""
     base = ground(bg)
     nr = -(-n // cols)
-    s = size or min(900 / cols, h / nr) * .84
+    s = size or min(840 / cols, h / nr) * .84
 
     def f(u, d, T):
         im = base.copy()
         dr = ImageDraw.Draw(im)
         t0 = when(T, at) - .05
         lit = 0 if u < t0 else int(on * ease((u - t0) / .7) + .5)
-        cw, ch = 900 / cols, h / nr
+        cw, ch = 840 / cols, h / nr
         for k in range(n):
             hot = k < lit
-            person(dr, 90 + cw * (k % cols + .5), y + ch * (k // cols + .5) + (4 * math.sin(u * 5 + k) if hot else 0), s, col if hot else off)
+            person(dr, 60 + cw * (k % cols + .5), y + ch * (k // cols + .5) + (4 * math.sin(u * 5 + k) if hot else 0), s, col if hot else off)
         for t, a, b, kw in cards:
             t1 = when(T, a) - .04
             if t1 <= u < (1e9 if b is None else when(T, b) - .04):
@@ -214,7 +274,7 @@ def people(bg, caps, n, cols, on, at, src, col=AMBER, size=None, cards=(), off=(
     return alive(f, .035)
 
 
-def big(bg, caps, val, at, src, sub=None, cards=(), wait="？", col=AMBER, y=860, size=230):
+def big(bg, caps, val, at, src, sub=None, cards=(), wait="？", col=AMBER, y=1100, size=210):
     """大きな数字を1つ。答えの前は「？」が揺れる"""
     base = ground(bg)
 
@@ -222,13 +282,13 @@ def big(bg, caps, val, at, src, sub=None, cards=(), wait="？", col=AMBER, y=860
         im = base.copy()
         dr = ImageDraw.Draw(im)
         t0 = when(T, at) - .05
-        dr.rounded_rectangle((70, y - 220, 1010, y + 200), 34, fill=(250, 248, 240), outline=col, width=12)
+        dr.rounded_rectangle((60, y - 200, XR, y + 180), 34, fill=(250, 248, 240), outline=col, width=12)
         if sub:
-            dr.text((540, y - 140), sub, font=F(fit(sub, 58, 860)), fill=(110, 112, 122), anchor="mm")
+            dr.text((XC, y - 130), sub, font=F(fit(sub, 58, 780)), fill=(110, 112, 122), anchor="mm")
         s = val if u >= t0 else wait
-        z = fit(s, size, 860)
+        z = fit(s, size, 760)
         z = int(z * (1 + .10 * max(0, 1 - (u - t0) / .2))) if u >= t0 else int(z * (1 + .05 * math.sin(u * 5)))
-        dr.text((540, y + (36 if sub else -10)), s, font=F(z), fill=RED if u >= t0 else (150, 150, 160), anchor="mm")
+        dr.text((XC, y + (36 if sub else -10)), s, font=F(z), fill=RED if u >= t0 else (150, 150, 160), anchor="mm")
         for t, a, b, kw in cards:
             t1 = when(T, a) - .04
             if t1 <= u < (1e9 if b is None else when(T, b) - .04):
@@ -239,28 +299,28 @@ def big(bg, caps, val, at, src, sub=None, cards=(), wait="？", col=AMBER, y=860
     return alive(f, .035)
 
 
-def verdict(bg, title, items, src=None, h=360, y=520):
+def verdict(bg, title, items, src=None, h=270, y=880):
     """言い切り：条件 → 答え。items：[(条件, 条件が出る言葉, 答え, 答えが出る言葉, 色)]。title は1組か、[(言葉, 行)]"""
     caps = title if isinstance(title, list) else [(0, title)]
 
     def f(u, d, T):
-        im = dim(bg, .5, 6).copy() if isinstance(bg, str) else ground(bg).copy()
+        im = ground(bg).copy()
         dr = ImageDraw.Draw(im)
         for k, (a, ta, b, tb, col) in enumerate(items):
             t0, t1 = when(T, ta) - .05, when(T, tb) - .05
             if u < t0:
                 continue
-            yy = y + k * (h + 60) + int(70 * (1 - ease((u - t0) / .22)))
+            yy = y + k * (h + 34) + int(50 * (1 - ease((u - t0) / .22)))
             hot = u >= t1
-            dr.rounded_rectangle((60, yy, 1020, yy + h), 30, fill=(250, 247, 238) if hot else (22, 34, 66), outline=col, width=12)
-            dr.text((540, yy + 84), a, font=F(fit(a, 64, 880)), fill=(84, 88, 104) if hot else WHITE, anchor="mm")
-            dr.line((120, yy + 146, 960, yy + 146), fill=col, width=5)
+            dr.rounded_rectangle((60, yy, XR, yy + h), 30, fill=(250, 247, 238) if hot else (22, 34, 66), outline=col, width=12)
+            dr.text((XC, yy + 62), a, font=F(fit(a, 58, 780)), fill=(84, 88, 104) if hot else WHITE, anchor="mm")
+            dr.line((110, yy + 112, 850, yy + 112), fill=col, width=5)
             if hot:
-                z = fit(b, 116, 880)
+                z = fit(b, 108, 770)
                 s = z * (1 + .12 * max(0, 1 - (u - t1) / .18) + .012 * math.sin(u * 4))
-                dr.text((540, yy + 246), plain(b), font=F(int(s)), fill=RED if "{" in b else INK, anchor="mm")
+                dr.text((XC, yy + 190), plain(b), font=F(int(s)), fill=RED if "{" in b else INK, anchor="mm")
             else:
-                dr.text((540, yy + 246 + 8 * math.sin(u * 5)), "？", font=F(120), fill=col, anchor="mm")
+                dr.text((XC, yy + 190 + 6 * math.sin(u * 5)), "？", font=F(104), fill=col, anchor="mm")
         if src:
             sources(im, src)
         titles(im, caps, u, T)
@@ -271,20 +331,20 @@ def verdict(bg, title, items, src=None, h=360, y=520):
 def cta2(key, bg, q, one, two, a1, a2, last="コメントで"):
     """最後の2択：大きな1と2"""
     def f(u, d, T):
-        im = dim(bg, .5, 6).copy()
+        im = dim(bg).copy()
         dr = ImageDraw.Draw(im)
         for k, (s, at, col) in enumerate(((one, a1, AMBER), (two, a2, CYAN))):
             t0 = when(T, at) - .05 if not isinstance(at, (int, float)) else at
             on = u >= t0
-            yy = 560 + k * 440
+            yy = 880 + k * 304
             q_ = ease((u - t0) / .2) if on else 0
             pul = int(8 * math.sin(u * 6)) if u >= when(T, last) and int(u * 2.4) % 2 == k else 0
-            dr.rounded_rectangle((60 - pul, yy - pul, 1020 + pul, yy + 380 + pul), 34, fill=(16, 28, 58), outline=col if on else (90, 100, 130), width=12)
-            dr.ellipse((96, yy + 80, 316, yy + 300), fill=col if on else (90, 100, 130))
-            dr.text((206, yy + 186), str(k + 1), font=F(int(170 * (.8 + .2 * q_))), fill=NAVY, anchor="mm")
+            dr.rounded_rectangle((60 - pul, yy - pul, XR + pul, yy + 270 + pul), 34, fill=(16, 28, 58), outline=col if on else (90, 100, 130), width=12)
+            dr.ellipse((92, yy + 42, 278, yy + 228), fill=col if on else (90, 100, 130))
+            dr.text((185, yy + 135), str(k + 1), font=F(int(146 * (.8 + .2 * q_))), fill=NAVY, anchor="mm")
             ls = (s,) if isinstance(s, str) else s
             for n, t in enumerate(ls):
-                dr.text((350, yy + 190 + (n - (len(ls) - 1) / 2) * 104), t, font=F(fit(t, 88, 640)), fill=WHITE if on else (150, 158, 184), anchor="lm")
+                dr.text((312, yy + 137 + (n - (len(ls) - 1) / 2) * 96), t, font=F(fit(t, 82, 550)), fill=WHITE if on else (150, 158, 184), anchor="lm")
         titles(im, [(0, q), (last, (q[0], "{数字1つ}でコメント"))], u, T, 92)
         return im
     return Scene(key, alive(f, .03), se=[("ピコン", a1, .4), ("ピコン", a2, .4)])
