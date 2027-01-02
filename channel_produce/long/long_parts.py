@@ -153,6 +153,20 @@ def ending():
     return T((960, 150, "人生の断面図", 150, WHITE), (960, 290, "次の図面を描いて、お待ちしています", 60, GREY))
 
 
+def subscribe(small):
+    """チャンネル登録の呼びかけ（声に合わせて上に小さく出す。人物の顔は隠さない）"""
+    im = T((960, 82, small, 56, WHITE), box=(960 - F(56).getlength(small) / 2 - 40, 30, 960 + F(56).getlength(small) / 2 + 40, 134))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle((960 - 265, 158, 960 + 265, 268), 55, fill=(214, 30, 38, 255))
+    d.text((960, 211), "チャンネル登録", font=F(62), fill=WHITE, anchor="mm")
+    return im
+
+
+# 登録の呼びかけの文（長尺は全部同じ。声は 共通_登録の呼びかけ/ を使い回す。2027-01-02 ウル）
+SUB_EARLY = "こういう、どっちが得かを、毎週、図面にしています。気になる人は、チャンネル登録を、お願いします。"
+SUB_LAST = "この動画が、良かったと思った人は、チャンネル登録を、お願いします。"
+
+
 # ---------- 音（合成。素材を買わない） ----------
 def noise_wav(path, kind, seconds=40, sr=48000):
     """kind: wave=海の波, wind=冬の風, room=夜の部屋"""
