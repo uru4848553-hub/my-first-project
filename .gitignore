@@ -13,3 +13,7 @@ app_settings.json
 
 # 長尺の高画質版は100MBを超えるため管理外（軽量版をコミット）
 channel_produce/long/*/完成_ナレーション入り.mp4
+
+# 長尺の書き出し途中の部品と、100MBを超える完成動画（完成動画は共有フォルダに置く）
+channel_produce/long/*/parts/
+channel_produce/long/23_*/完成.mp4
